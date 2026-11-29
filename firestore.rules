@@ -140,6 +140,28 @@ service cloud.firestore {
         && (!('updatedAt' in data) || data.updatedAt is timestamp);
     }
 
+    // ===== دالة التحقق: صحة بيانات مصفوفة صلاحيات الأدوات العامة (Tools Matrix Config) =====
+    // Assumed Data Model — Collection: public_config, Document ID: 'tools_matrix'
+    // Fields:
+    //   - plans: map (required, max 50 plan entries)
+    //   - paywall_enabled: bool (optional)
+    //   - updatedAt: timestamp (optional)
+    //   - updatedBy: string (optional, 0..254 chars)
+    function isValidToolsMatrix(data) {
+      return data.keys().hasOnly([
+          'paywall_enabled',
+          'plans',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && data.keys().hasAll(['plans'])
+        && data.plans is map
+        && data.plans.size() <= 50
+        && (!('paywall_enabled' in data) || data.paywall_enabled is bool)
+        && (!('updatedAt' in data) || data.updatedAt is timestamp)
+        && isValidOptionalString(data, 'updatedBy', 254);
+    }
+
     // ===== 0. مجموعة المشرفين الشركاء (Admin Partners — إدارة حصرية للمشرف الأعلى) =====
     match /admin_partners/{partnerEmail} {
       allow get: if isSuperAdmin()
@@ -221,14 +243,16 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
-    // ===== 8. الإعدادات العامة المتاحة للجميع (Public Config: الأسعار وروابط الدفع) =====
-    // القراءة الفردية (get) متاحة للجميع لمستند pricing فقط؛ القائمة والحذف محظوران؛ الكتابة للمشرف فقط مع تحقق صارم
+    // ===== 8. الإعدادات العامة المتاحة للجميع (Public Config: الأسعار وروابط الدفع ومصفوفة الأدوات) =====
+    // القراءة الفردية (get) متاحة للجميع لمستندَي pricing و tools_matrix فقط؛ القائمة والحذف محظوران؛ الكتابة للمشرف فقط مع تحقق صارم
     match /public_config/{docId} {
-      allow get: if docId == 'pricing';
+      allow get: if docId == 'pricing' || docId == 'tools_matrix';
       allow list: if false;
       allow create, update: if isAdmin()
-        && docId == 'pricing'
-        && isValidPricingConfig(request.resource.data);
+        && (
+          (docId == 'pricing' && isValidPricingConfig(request.resource.data)) ||
+          (docId == 'tools_matrix' && isValidToolsMatrix(request.resource.data))
+        );
       allow delete: if false;
     }
 
