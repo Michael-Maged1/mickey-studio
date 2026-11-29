@@ -191,6 +191,26 @@
     <!-- 2. MAIN ADMIN DASHBOARD SECTION -->
     <div id="dashboard-section" class="hidden space-y-6">
 
+      <!-- Live Global Platform Mode Status Bar -->
+      <div id="global-platform-mode-bar" class="p-4 rounded-2xl border border-emerald-500/25 bg-emerald-950/15 flex flex-col md:flex-row md:items-center justify-between gap-3 transition-all">
+        <div class="flex items-center gap-3">
+          <span id="global-mode-icon" class="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center text-base shrink-0"><i class="fa-solid fa-gift"></i></span>
+          <div>
+            <div id="global-mode-title" class="text-xs font-bold text-emerald-300">حالة المنصة: جاري الفحص…</div>
+            <div id="global-mode-desc" class="text-[11px] text-zinc-400 mt-0.5">يتم التحقق من إعدادات الـ Paywall وقفل الإضافة من الخادم.</div>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button id="btn-fix-mode-mismatch" type="button" onclick="handleSyncPaidModeNow()" class="hidden px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-bold text-[11px] cursor-pointer transition">
+            <i class="fa-solid fa-bolt ml-1"></i>تفعيل Paywall الآن لتطبيق القفل
+          </button>
+          <a href="/pricing" target="_blank" class="px-3.5 py-2 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-zinc-200 text-[11px] font-semibold transition inline-flex items-center gap-1.5">
+            <span>صفحة الأسعار</span>
+            <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
+          </a>
+        </div>
+      </div>
+
       <!-- Navigation Tabs Bar -->
       <nav class="flex flex-wrap items-center gap-2 border-b border-white/10 pb-4">
         <button onclick="switchTab('users')" id="tab-btn-users" class="px-4 py-2.5 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 font-bold text-xs transition flex items-center gap-2 cursor-pointer shadow-sm">
@@ -229,7 +249,7 @@
       <!-- ============================================================== -->
       <section id="tab-content-users" class="space-y-6">
         <!-- Metrics Row -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
           <div class="bg-[#121216] border border-white/5 rounded-2xl p-5 space-y-2">
             <div class="flex items-center justify-between text-zinc-400">
               <span class="text-xs">إجمالي المستخدمين</span>
@@ -246,6 +266,15 @@
             </div>
             <div class="text-2xl font-bold font-mono text-emerald-400" id="stat-active-users">0</div>
             <p class="text-[10px] text-zinc-500">مسموح لها بالتوليد واستخدام الأدوات</p>
+          </div>
+
+          <div class="bg-[#121216] border border-indigo-500/20 rounded-2xl p-5 space-y-2">
+            <div class="flex items-center justify-between text-zinc-400">
+              <span class="text-xs">مشتركي Pro النشطين</span>
+              <span class="w-7 h-7 rounded-lg bg-indigo-500/15 text-indigo-300 flex items-center justify-center text-xs"><i class="fa-solid fa-crown"></i></span>
+            </div>
+            <div class="text-2xl font-bold font-mono text-indigo-300" id="stat-pro-users">0</div>
+            <p class="text-[10px] text-amber-400/90 font-semibold" id="stat-expiring-users">قارب على الانتهاء: 0</p>
           </div>
 
           <div class="bg-[#121216] border border-white/5 rounded-2xl p-5 space-y-2">
@@ -276,15 +305,15 @@
                 <span>جدول المستخدمين وصلاحيات الوصول</span>
               </h2>
               <p class="text-xs text-zinc-400 mt-1">
-                البحث والتصفية، حظر/إلغاء حظر مع ذكر السبب، تغيير الباقة، تعيين حدود خاصة، إضافة رصيد، وإلغاء ربط أجهزة Premiere.
+                تفعيل وتجديد الاشتراكات، إدارة أجهزة Premiere، استثناءات الأدوات، والحظر/الحذف من نافذة إدارة موحدة.
               </p>
             </div>
 
             <!-- Filters -->
-            <div class="flex flex-wrap items-center gap-3">
+            <div class="flex flex-wrap items-center gap-2.5">
               <div class="relative">
                 <i class="fa-solid fa-magnifying-glass absolute right-3 top-3 text-xs text-zinc-500"></i>
-                <input id="user-search-input" oninput="filterUsers()" type="text" placeholder="بحث بالبريد أو الاسم أو UID..." class="bg-[#18181C] border border-white/10 rounded-xl pr-9 pl-4 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-cyan-400 w-60 transition">
+                <input id="user-search-input" oninput="filterUsers()" type="text" placeholder="بحث بالبريد أو الاسم أو UID..." class="bg-[#18181C] border border-white/10 rounded-xl pr-9 pl-4 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-cyan-400 w-56 transition">
               </div>
 
               <select id="user-status-filter" onchange="filterUsers()" class="bg-[#18181C] border border-white/10 rounded-xl px-3 py-2 text-xs text-zinc-300 focus:outline-none focus:border-cyan-400 transition cursor-pointer">
@@ -296,8 +325,16 @@
               <select id="user-plan-filter" onchange="filterUsers()" class="bg-[#18181C] border border-white/10 rounded-xl px-3 py-2 text-xs text-zinc-300 focus:outline-none focus:border-cyan-400 transition cursor-pointer">
                 <option value="all">كافة الباقات</option>
                 <option value="free">المجانية (Free)</option>
-                <option value="pro">الاحترافية (Pro)</option>
+                <option value="pro">الاحترافية (Pro - الكل)</option>
+                <option value="pro_active">💎 Pro نشط</option>
+                <option value="expiring_soon">⏳ قارب على الانتهاء (≤ 7 أيام)</option>
+                <option value="expired">⚠️ منتهي الاشتراك</option>
               </select>
+
+              <button type="button" onclick="handleExportUsersCsv()" title="تصدير قائمة المستخدمين والاشتراكات إلى Excel CSV" class="px-3 py-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer">
+                <i class="fa-solid fa-file-csv"></i>
+                <span>تصدير CSV</span>
+              </button>
 
               <button onclick="loadUsers()" title="تحديث الحسابات من الخادم" class="p-2.5 rounded-xl border border-white/10 hover:border-white/20 bg-white/5 text-zinc-300 hover:text-white text-xs transition cursor-pointer">
                 <i class="fa-solid fa-rotate-right"></i>
@@ -388,13 +425,14 @@
         </div>
 
         <div class="p-5 rounded-3xl border border-white/10 bg-[#121216] space-y-4">
-          <div><h3 class="text-sm font-bold text-white">استثناء مستخدم</h3><p class="text-[11px] text-zinc-400 mt-1">منح خطة مختلفة أو فتح/قفل أداة لحساب محدد. اترك أحد الخيارين فارغاً إذا لم ترغب بتغييره.</p></div>
+          <div><h3 class="text-sm font-bold text-white">استثناء مستخدم (بالبريد الإلكتروني أو UID)</h3><p class="text-[11px] text-zinc-400 mt-1">اختر البريد الإلكتروني للمستخدم مباشرة (أو الصق UID) لفتح/قفل أداة أو تغيير خطته. يمكنك أيضاً تعديل الاستثناء من زر "إدارة" بجانب كل مستخدم.</p></div>
           <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-3">
-            <input id="tool-override-uid" dir="ltr" placeholder="UID المستخدم" class="bg-[#18181C] border border-white/10 rounded-xl px-3 py-2 text-xs text-white">
+            <input id="tool-override-uid" list="tool-override-users-list" dir="ltr" placeholder="بريد المستخدم أو UID" class="bg-[#18181C] border border-white/10 rounded-xl px-3 py-2 text-xs text-white">
+            <datalist id="tool-override-users-list"></datalist>
             <select id="tool-override-plan" class="bg-[#18181C] border border-white/10 rounded-xl px-3 py-2 text-xs text-white"><option value="">بدون تغيير الخطة</option></select>
             <select id="tool-override-key" class="bg-[#18181C] border border-white/10 rounded-xl px-3 py-2 text-xs text-white"><option value="">بدون استثناء أداة</option></select>
             <select id="tool-override-access" class="bg-[#18181C] border border-white/10 rounded-xl px-3 py-2 text-xs text-white"><option value="full">مفتوحة بالكامل</option><option value="limited">محدودة</option><option value="locked">مقفولة</option></select>
-            <button type="button" onclick="handleSaveToolOverride()" class="rounded-xl bg-cyan-400 text-black font-bold text-xs px-4 py-2">حفظ الاستثناء</button>
+            <button type="button" onclick="handleSaveToolOverride()" class="rounded-xl bg-cyan-400 text-black font-bold text-xs px-4 py-2 cursor-pointer">حفظ الاستثناء</button>
           </div>
           <div class="overflow-x-auto rounded-2xl border border-white/5"><table class="w-full text-right text-xs"><thead class="bg-white/[0.03] text-zinc-400"><tr><th class="p-3">المسؤول</th><th class="p-3">المستخدم</th><th class="p-3">التغيير</th><th class="p-3">التوقيت</th></tr></thead><tbody id="tool-access-audit" class="divide-y divide-white/5"><tr><td colspan="4" class="p-5 text-center text-zinc-500">جاري تحميل السجل…</td></tr></tbody></table></div>
         </div>
@@ -1138,35 +1176,6 @@
     </div>
   </div>
 
-  <!-- Modal: Change User Plan -->
-  <div id="modal-change-plan" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-    <div class="bg-[#141418] border border-white/10 rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl">
-      <div class="flex items-center justify-between border-b border-white/5 pb-3">
-        <h3 class="text-sm font-bold text-white flex items-center gap-2">
-          <i class="fa-solid fa-layer-group text-cyan-400"></i>
-          <span>تغيير باقة الحساب</span>
-        </h3>
-        <button onclick="closeModal('modal-change-plan')" class="text-zinc-500 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
-      </div>
-
-      <div class="space-y-3 text-xs">
-        <p id="modal-plan-user-info" class="text-zinc-300 font-mono"></p>
-        <div>
-          <label class="block text-zinc-400 mb-1">اختر الباقة الجديدة:</label>
-          <select id="modal-plan-select" class="w-full bg-[#1A1A1F] border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-cyan-400">
-            <option value="free">الخطة المجانية (Free)</option>
-            <option value="pro">الخطة الاحترافية (Pro)</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="flex items-center justify-end gap-2 pt-2">
-        <button onclick="closeModal('modal-change-plan')" class="px-4 py-2 rounded-xl border border-white/10 text-xs text-zinc-400 hover:text-white">إلغاء</button>
-        <button id="modal-plan-confirm-btn" class="px-5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-black font-bold text-xs">حفظ الباقة</button>
-      </div>
-    </div>
-  </div>
-
   <!-- Modal: Custom Limit Overrides -->
   <div id="modal-limit-overrides" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
     <div class="bg-[#141418] border border-white/10 rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl">
@@ -1205,36 +1214,6 @@
       <div class="flex items-center justify-end gap-2 pt-2">
         <button onclick="closeModal('modal-limit-overrides')" class="px-4 py-2 rounded-xl border border-white/10 text-xs text-zinc-400 hover:text-white">إلغاء</button>
         <button id="modal-overrides-confirm-btn" class="px-5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs">حفظ الحدود</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal: Add Bonus Credits -->
-  <div id="modal-add-credits" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-    <div class="bg-[#141418] border border-white/10 rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl">
-      <div class="flex items-center justify-between border-b border-white/5 pb-3">
-        <h3 class="text-sm font-bold text-white flex items-center gap-2">
-          <i class="fa-solid fa-coins text-amber-400"></i>
-          <span>إضافة رصيد عمليات إضافي (Bonus Credits)</span>
-        </h3>
-        <button onclick="closeModal('modal-add-credits')" class="text-zinc-500 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
-      </div>
-
-      <div class="space-y-3 text-xs">
-        <p id="modal-credits-user-info" class="text-zinc-300 font-mono"></p>
-        <div>
-          <label class="block text-zinc-400 mb-1">عدد العمليات الإضافية للإضافة فورياً:</label>
-          <div class="flex gap-2">
-            <input id="modal-credits-input" type="number" min="1" value="50" class="flex-1 bg-[#1A1A1F] border border-white/10 rounded-xl px-3 py-2 text-xs text-white font-mono">
-            <button type="button" onclick="document.getElementById('modal-credits-input').value = 50" class="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-[10px] text-zinc-300">+50</button>
-            <button type="button" onclick="document.getElementById('modal-credits-input').value = 100" class="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-[10px] text-zinc-300">+100</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="flex items-center justify-end gap-2 pt-2">
-        <button onclick="closeModal('modal-add-credits')" class="px-4 py-2 rounded-xl border border-white/10 text-xs text-zinc-400 hover:text-white">إلغاء</button>
-        <button id="modal-credits-confirm-btn" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs">إضافة الرصيد</button>
       </div>
     </div>
   </div>
@@ -2015,6 +1994,7 @@
       if (toolSelect) toolSelect.innerHTML = '<option value="">بدون استثناء أداة</option>' + mergedTools.map(t => `<option value="${escapeHtml(t.key)}">${escapeHtml(t.name_ar)}</option>`).join('');
       const audit = document.getElementById('tool-access-audit');
       if (audit) audit.innerHTML = (result.audit || []).map(item => `<tr><td class="p-3">${escapeHtml(item.actor)}</td><td class="p-3">${escapeHtml(item.target)}</td><td class="p-3">${escapeHtml(item.action)} · ${escapeHtml(item.details_json || '')}</td><td class="p-3">${escapeHtml(item.created_at)}</td></tr>`).join('') || '<tr><td colspan="4" class="p-5 text-center text-zinc-500">لا توجد تغييرات مسجلة.</td></tr>';
+      updateGlobalModeBar();
     }
 
     function styleToolAccessSelect(select) {
@@ -2045,6 +2025,7 @@
       if (!lbl) return;
       lbl.textContent = checked ? 'مفعّل (قفل شامل للإضافة)' : 'متوقف (تحكم أداة بأداة)';
       lbl.className = checked ? 'text-xs font-bold text-rose-400' : 'text-xs font-bold text-zinc-300';
+      updateGlobalModeBar();
     }
 
     async function loadPricingPublicConfig() {
@@ -2112,6 +2093,7 @@
         }, { merge: false });
         if (statusEl) statusEl.textContent = 'تم الحفظ بنجاح ✓ — التغييرات ظاهرة الآن في /pricing والإضافة.';
         showToast('تم حفظ إعدادات الأسعار وطرق الدفع وقفل الإضافة بنجاح ✓', 'success');
+        updateGlobalModeBar();
       } catch (err) {
         const msg = err?.message || 'تعذر الحفظ';
         if (statusEl) statusEl.textContent = `خطأ في الحفظ: ${msg}`;
@@ -2204,12 +2186,69 @@
     }
 
     async function handleSaveToolOverride() {
-      const user_id = document.getElementById('tool-override-uid').value.trim();
+      let user_id = document.getElementById('tool-override-uid').value.trim();
+      const matched = (allUsers || []).find(u =>
+        u.uid === user_id || String(u.email || '').trim().toLowerCase() === user_id.toLowerCase()
+      );
+      if (matched) user_id = matched.uid;
+      if (!user_id) return showToast('اكتب البريد الإلكتروني أو UID المستخدم أولاً.', 'warning');
       const plan_id = document.getElementById('tool-override-plan').value;
       const tool_key = document.getElementById('tool-override-key').value;
       const access = document.getElementById('tool-override-access').value;
       try { await apiAdminRequest('admin_save_tool_override', { user_id, plan_id, tool_key, access }); showToast('تم حفظ استثناء المستخدم.', 'success'); await loadToolAccessConfig(); }
       catch (err) { showToast(err.message || 'تعذر حفظ استثناء المستخدم.', 'error'); }
+    }
+
+    function updateGlobalModeBar() {
+      const bar = document.getElementById('global-platform-mode-bar');
+      const icon = document.getElementById('global-mode-icon');
+      const title = document.getElementById('global-mode-title');
+      const desc = document.getElementById('global-mode-desc');
+      const fixBtn = document.getElementById('btn-fix-mode-mismatch');
+      if (!bar || !title || !desc) return;
+
+      const paywallOn = Boolean(document.getElementById('toggle-paywall')?.checked || currentToolAccess?.paywall_enabled);
+      const fullLockOn = Boolean(document.getElementById('pricing-full-lock')?.checked);
+
+      if (fullLockOn && !paywallOn) {
+        bar.className = 'p-4 rounded-2xl border border-amber-500/40 bg-amber-950/20 flex flex-col md:flex-row md:items-center justify-between gap-3 transition-all';
+        icon.className = 'w-9 h-9 rounded-xl bg-amber-500/20 text-amber-300 flex items-center justify-center text-base shrink-0';
+        icon.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i>';
+        title.className = 'text-xs font-bold text-amber-300';
+        title.textContent = 'تنبيه: "قفل الإضافة بالكامل" محدد لكن مفتاح الـ Paywall لا يزال متوقفاً!';
+        desc.textContent = 'الإضافة حالياً لا تزال مجانية لأن الـ Paywall متوقف. لتفعيل قفل الاشتراك الفعلي اضغط زر التفعيل.';
+        fixBtn?.classList.remove('hidden');
+      } else if (paywallOn && fullLockOn) {
+        bar.className = 'p-4 rounded-2xl border border-rose-500/35 bg-rose-950/20 flex flex-col md:flex-row md:items-center justify-between gap-3 transition-all';
+        icon.className = 'w-9 h-9 rounded-xl bg-rose-500/20 text-rose-300 flex items-center justify-center text-base shrink-0';
+        icon.innerHTML = '<i class="fa-solid fa-lock"></i>';
+        title.className = 'text-xs font-bold text-rose-300';
+        title.textContent = 'وضع المنصة الحالي: 🔴 الاشتراك الإلزامي الكامل (Full Lock ON)';
+        desc.textContent = 'غير المشتركين تظهر لهم شاشة الاشتراك في الإضافة؛ المشتركون في باقة Pro لديهم وصول كامل.';
+        fixBtn?.classList.add('hidden');
+      } else if (paywallOn) {
+        bar.className = 'p-4 rounded-2xl border border-cyan-500/35 bg-cyan-950/20 flex flex-col md:flex-row md:items-center justify-between gap-3 transition-all';
+        icon.className = 'w-9 h-9 rounded-xl bg-cyan-500/20 text-cyan-300 flex items-center justify-center text-base shrink-0';
+        icon.innerHTML = '<i class="fa-solid fa-sliders"></i>';
+        title.className = 'text-xs font-bold text-cyan-300';
+        title.textContent = 'وضع المنصة الحالي: 🟡 تحكم أداة بأداة وحدود الاستخدام (Paywall ON)';
+        desc.textContent = 'تُطبّق المصفوفة الـ 28 أداة على الخطة المجانية (مثالي للعروض والقيود الفردية).';
+        fixBtn?.classList.add('hidden');
+      } else {
+        bar.className = 'p-4 rounded-2xl border border-emerald-500/25 bg-emerald-950/15 flex flex-col md:flex-row md:items-center justify-between gap-3 transition-all';
+        icon.className = 'w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center text-base shrink-0';
+        icon.innerHTML = '<i class="fa-solid fa-gift"></i>';
+        title.className = 'text-xs font-bold text-emerald-300';
+        title.textContent = 'وضع المنصة الحالي: 🟢 الوضع المجاني الكامل (كل الـ 28 أداة مفتوحة)';
+        desc.textContent = 'جميع المستخدمين يستمتعون بكامل أدوات الموقع وإضافة Premiere Pro مجاناً دون قيود.';
+        fixBtn?.classList.add('hidden');
+      }
+    }
+
+    async function handleSyncPaidModeNow() {
+      const toggle = document.getElementById('toggle-paywall');
+      if (toggle) toggle.checked = true;
+      await handleTogglePaywall(true);
     }
 
     // Health Check
@@ -2241,38 +2280,112 @@
         const data = await apiAdminRequest('admin_list_users');
         allUsers = data.users || [];
         usersListWarning = data.warning || '';
+        const dl = document.getElementById('tool-override-users-list');
+        if (dl) {
+          dl.innerHTML = allUsers
+            .filter(u => u.email)
+            .map(u => `<option value="${escapeHtml(u.email)}">${escapeHtml(u.displayName || u.email)}</option>`)
+            .join('');
+        }
         updateUserStats();
-        renderUsers(allUsers);
+        filterUsers();
       } catch (err) {
         const errInfo = formatApiError(err, 'admin_list_users');
         tbody.innerHTML = `<tr><td colspan="8" class="p-6">${renderErrorCard(errInfo, 'loadUsers')}</td></tr>`;
       }
     }
 
+    function isUserProActive(u) {
+      if (u.plan !== 'pro') return false;
+      const sub = u.subscription || {};
+      if (sub.status === 'cancelled' || sub.status === 'expired') return false;
+      if (u.days_left !== null && u.days_left !== undefined && u.days_left <= 0) return false;
+      return true;
+    }
+
+    function isUserExpiringSoon(u) {
+      if (!isUserProActive(u)) return false;
+      const days = u.days_left ?? u.subscription?.days_left;
+      return days !== null && days !== undefined && days > 0 && days <= 7;
+    }
+
+    function isUserSubExpired(u) {
+      if (u.plan !== 'pro') return false;
+      const sub = u.subscription || {};
+      return sub.status === 'expired' || (u.days_left !== null && u.days_left !== undefined && u.days_left <= 0);
+    }
+
     function updateUserStats() {
       const total = allUsers.length;
       const active = allUsers.filter(u => u.status === 'active').length;
       const banned = allUsers.filter(u => u.status === 'banned' || u.status === 'suspended').length;
+      const proActive = allUsers.filter(isUserProActive).length;
+      const expiringSoon = allUsers.filter(isUserExpiringSoon).length;
       const todayTotal = allUsers.reduce((sum, u) => sum + (u.todayUsage || 0), 0);
 
       document.getElementById('stat-total-users').textContent = total;
       document.getElementById('stat-active-users').textContent = active;
+      const proEl = document.getElementById('stat-pro-users');
+      const expEl = document.getElementById('stat-expiring-users');
+      if (proEl) proEl.textContent = proActive;
+      if (expEl) expEl.textContent = `ينتهي خلال 7 أيام: ${expiringSoon}`;
       document.getElementById('stat-banned-users').textContent = banned;
       document.getElementById('stat-today-usage').textContent = todayTotal;
     }
 
-    function filterUsers() {
+    function getFilteredUsers() {
       const q = (document.getElementById('user-search-input')?.value || '').toLowerCase().trim();
       const statusF = document.getElementById('user-status-filter')?.value || 'all';
       const planF = document.getElementById('user-plan-filter')?.value || 'all';
 
-      const filtered = allUsers.filter(u => {
+      return (allUsers || []).filter(u => {
         const matchQ = !q || (u.email || '').toLowerCase().includes(q) || (u.displayName || '').toLowerCase().includes(q) || (u.uid || '').toLowerCase().includes(q);
         const matchStatus = statusF === 'all' || (statusF === 'banned' ? (u.status === 'banned' || u.status === 'suspended') : u.status === statusF);
-        const matchPlan = planF === 'all' || u.plan === planF;
+        let matchPlan = true;
+        if (planF === 'free') matchPlan = u.plan === 'free';
+        else if (planF === 'pro') matchPlan = u.plan === 'pro';
+        else if (planF === 'pro_active') matchPlan = isUserProActive(u);
+        else if (planF === 'expiring_soon') matchPlan = isUserExpiringSoon(u);
+        else if (planF === 'expired') matchPlan = isUserSubExpired(u);
         return matchQ && matchStatus && matchPlan;
       });
-      renderUsers(filtered);
+    }
+
+    function filterUsers() {
+      renderUsers(getFilteredUsers());
+    }
+
+    function handleExportUsersCsv() {
+      const rows = getFilteredUsers();
+      if (!rows.length) return showToast('لا توجد بيانات مستخدمين للتصدير.', 'warning');
+      const csvCell = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const header = ['Name', 'Email', 'UID', 'Plan', 'Status', 'Expires At', 'Days Left', 'Today Usage', 'Devices', 'Notes', 'Created At'];
+      const lines = [header.map(csvCell).join(',')];
+      rows.forEach(u => {
+        lines.push([
+          u.displayName || '',
+          u.email || '',
+          u.uid || '',
+          u.plan || 'free',
+          u.status || 'active',
+          u.expires_at || '',
+          u.days_left ?? '',
+          u.todayUsage || 0,
+          u.devicesCount || 0,
+          u.subscription?.notes || '',
+          u.createdAt || ''
+        ].map(csvCell).join(','));
+      });
+      const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `mickey-studio-users-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast(`تم تصدير ${rows.length} مستخدم إلى ملف CSV ✓`, 'success');
     }
 
     function renderUsers(users) {
@@ -2757,26 +2870,6 @@
       modal.classList.add('flex');
     }
 
-    function openChangePlanModal(uid, email, currentPlan) {
-      const modal = document.getElementById('modal-change-plan');
-      const info = document.getElementById('modal-plan-user-info');
-      const select = document.getElementById('modal-plan-select');
-      const btn = document.getElementById('modal-plan-confirm-btn');
-
-      info.textContent = `المستخدم: ${email}`;
-      select.value = currentPlan || 'free';
-      btn.onclick = async () => {
-        try {
-          await apiAdminRequest('admin_update_user_plan', { target_uid: uid, plan: select.value });
-          showToast('تم تحديث باقة المستخدم بنجاح.', 'success');
-          closeModal('modal-change-plan');
-          loadUsers();
-        } catch (e) { showToast(e.message, 'error'); }
-      };
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
     function openOverridesModal(uid, email) {
       const modal = document.getElementById('modal-limit-overrides');
       const info = document.getElementById('modal-overrides-user-info');
@@ -2812,28 +2905,6 @@
       modal.classList.add('flex');
     }
 
-    function openCreditsModal(uid, email) {
-      const modal = document.getElementById('modal-add-credits');
-      const info = document.getElementById('modal-credits-user-info');
-      const input = document.getElementById('modal-credits-input');
-      const btn = document.getElementById('modal-credits-confirm-btn');
-
-      info.textContent = `المستخدم: ${email}`;
-      input.value = 50;
-      btn.onclick = async () => {
-        const credits = Number(input.value);
-        if (!credits || credits <= 0) return showToast('اكتب رصيداً صحيحاً للإضافة', 'warning');
-        try {
-          await apiAdminRequest('admin_add_user_credits', { target_uid: uid, credits });
-          showToast(`تمت إضافة ${credits} رصيد للمستخدم بنجاح.`, 'success');
-          closeModal('modal-add-credits');
-          loadUsers();
-        } catch (e) { showToast(e.message, 'error'); }
-      };
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
     function isTargetSuperAdminUid(uid) {
       const target = (allUsers || []).find(u => u.uid === uid);
       return Boolean(target && String(target.email || '').trim().toLowerCase() === ADMIN_BOOTSTRAP_EMAIL);
@@ -2849,16 +2920,6 @@
         showToast('تم إلغاء اقتران الأجهزة بنجاح.', 'success');
         loadUsers();
       } catch (e) { showToast(e.message, 'error'); }
-    }
-
-    async function showUserDevices(uid) {
-      try {
-        const result = await apiAdminRequest('admin_get_user_devices', { target_uid: uid });
-        const devices = result.devices || [];
-        if (!devices.length) return showToast('لا توجد أجهزة مسجلة لهذا المستخدم.', 'info');
-        const lines = devices.map((device, index) => `${index + 1}. ${device.name || 'جهاز'} · ${device.platform || 'غير محدد'} · ${device.revoked ? 'ملغي' : 'نشط'} · آخر استخدام: ${device.lastSeenAt ? new Date(device.lastSeenAt).toLocaleString('ar-EG') : 'غير معروف'}`);
-        alert(lines.join('\n'));
-      } catch (error) { showToast(error.message || 'تعذر تحميل أجهزة المستخدم.', 'error'); }
     }
 
     async function handleDeleteUser(uid) {
@@ -2932,6 +2993,7 @@
           label.className = currentSubscriptionMode ? 'text-xs font-mono font-bold text-emerald-400' : 'text-xs font-mono font-bold text-zinc-400';
         }
         showToast(res.message, 'success');
+        updateGlobalModeBar();
         loadSystemHealth();
       } catch (e) {
         document.getElementById('toggle-subscription-mode').checked = !checked;
