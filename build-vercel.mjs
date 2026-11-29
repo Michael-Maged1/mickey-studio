@@ -9,6 +9,7 @@ const rootFiles = [
   'index.html',
   'extension.html',
   'support.html',
+  'pricing.html',
   'admin.html',
   'app.js',
   'style.css',
