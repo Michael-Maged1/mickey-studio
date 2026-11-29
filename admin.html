@@ -527,7 +527,6 @@
                     <span>تصدير بدون علامة مائية (Watermark-free)</span>
                   </label>
                 </div>
-              </div>
             </div>
 
             <div class="text-[10px] text-cyan-400/80 font-mono pt-3 border-t border-white/5">
@@ -918,8 +917,111 @@
   </main>
 
   <!-- ============================================================== -->
-  <!-- MODALS (Ban User with Reason, Change Plan, Overrides, Credits) -->
+  <!-- MODALS (Unified User Hub, Subscription, Ban)                   -->
   <!-- ============================================================== -->
+
+  <!-- Modal: Unified User Management Hub -->
+  <div id="modal-user-hub" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div class="bg-[#141418] border border-white/10 rounded-3xl max-w-2xl w-full p-6 space-y-5 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3.5">
+        <div class="flex items-center gap-3">
+          <div id="hub-user-avatar" class="w-10 h-10 rounded-full bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 flex items-center justify-center font-bold text-sm">M</div>
+          <div>
+            <h3 id="hub-user-name" class="text-sm font-bold text-white">إدارة المستخدم</h3>
+            <div id="hub-user-email" class="text-[11px] text-zinc-400 font-mono" dir="ltr"></div>
+          </div>
+        </div>
+        <button type="button" onclick="closeModal('modal-user-hub')" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 text-zinc-400 hover:text-white flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <!-- Quick Summary Chips -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+        <div class="p-3 rounded-2xl bg-white/[0.03] border border-white/5">
+          <div class="text-[10px] text-zinc-500">الباقة</div>
+          <div id="hub-stat-plan" class="font-bold text-white mt-0.5">—</div>
+        </div>
+        <div class="p-3 rounded-2xl bg-white/[0.03] border border-white/5">
+          <div class="text-[10px] text-zinc-500">الحالة</div>
+          <div id="hub-stat-status" class="font-bold text-emerald-400 mt-0.5">—</div>
+        </div>
+        <div class="p-3 rounded-2xl bg-white/[0.03] border border-white/5">
+          <div class="text-[10px] text-zinc-500">استهلاك اليوم</div>
+          <div id="hub-stat-usage" class="font-bold font-mono text-cyan-300 mt-0.5">0</div>
+        </div>
+        <div class="p-3 rounded-2xl bg-white/[0.03] border border-white/5">
+          <div class="text-[10px] text-zinc-500">الأجهزة المرتبطة</div>
+          <div id="hub-stat-devices" class="font-bold font-mono text-white mt-0.5">0</div>
+        </div>
+      </div>
+
+      <!-- Inner Section Tabs -->
+      <div class="flex flex-wrap gap-2 border-b border-white/5 pb-3 text-xs">
+        <button type="button" id="hub-tab-btn-sub" onclick="switchUserHubTab('sub')" class="px-3.5 py-2 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 font-bold cursor-pointer"><i class="fa-solid fa-calendar-check ml-1"></i>الاشتراك</button>
+        <button type="button" id="hub-tab-btn-devices" onclick="switchUserHubTab('devices')" class="px-3.5 py-2 rounded-xl bg-white/5 border border-white/10 text-zinc-400 hover:text-white cursor-pointer"><i class="fa-solid fa-desktop ml-1"></i>أجهزة Premiere</button>
+        <button type="button" id="hub-tab-btn-tools" onclick="switchUserHubTab('tools')" class="px-3.5 py-2 rounded-xl bg-white/5 border border-white/10 text-zinc-400 hover:text-white cursor-pointer"><i class="fa-solid fa-sliders ml-1"></i>استثناءات وحدود</button>
+        <button type="button" id="hub-tab-btn-danger" onclick="switchUserHubTab('danger')" class="px-3.5 py-2 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-300 hover:bg-rose-500/20 cursor-pointer"><i class="fa-solid fa-shield-halved ml-1"></i>الحظر والحذف</button>
+      </div>
+
+      <!-- Hub Panel 1: Subscription Summary & Quick Actions -->
+      <div id="hub-panel-sub" class="space-y-4 text-xs">
+        <div id="hub-sub-details" class="p-4 rounded-2xl bg-white/[0.02] border border-white/10 text-zinc-300 leading-relaxed"></div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" id="hub-open-sub-btn" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-500 to-cyan-500 text-white font-bold text-xs cursor-pointer"><i class="fa-solid fa-bolt ml-1"></i>تفعيل / تجديد / تعديل الاشتراك</button>
+          <button type="button" id="hub-copy-uid-btn" class="px-4 py-2.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-zinc-300 text-xs cursor-pointer"><i class="fa-regular fa-copy ml-1"></i>نسخ UID</button>
+        </div>
+      </div>
+
+      <!-- Hub Panel 2: Devices -->
+      <div id="hub-panel-devices" class="hidden space-y-4 text-xs">
+        <div class="flex items-center justify-between">
+          <span class="text-zinc-400">الأجهزة المرتبطة بإضافة Premiere Pro لهذا الحساب:</span>
+          <button type="button" id="hub-revoke-devices-btn" class="px-3.5 py-1.5 rounded-xl border border-rose-500/30 bg-rose-950/20 hover:bg-rose-900/40 text-rose-300 text-[11px] font-bold cursor-pointer"><i class="fa-solid fa-link-slash ml-1"></i>فصل كافة الأجهزة</button>
+        </div>
+        <div id="hub-devices-list" class="space-y-2 max-h-60 overflow-y-auto">
+          <div class="p-4 text-center text-zinc-500">جاري تحميل الأجهزة…</div>
+        </div>
+      </div>
+
+      <!-- Hub Panel 3: Direct Tool Override & Limits -->
+      <div id="hub-panel-tools" class="hidden space-y-4 text-xs">
+        <div class="p-4 rounded-2xl bg-white/[0.02] border border-white/10 space-y-3">
+          <div class="font-bold text-white">فتح أو قفل أداة معينة لهذا المستخدم مباشرة</div>
+          <p class="text-[11px] text-zinc-400">مفيد لو عايز تفتح أداة واحدة كهدية أو تقفلها لمستخدم معين بدون تغيير خطته.</p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <select id="hub-override-tool" class="bg-[#1A1A1F] border border-white/10 rounded-xl px-3 py-2 text-xs text-white"></select>
+            <select id="hub-override-access" class="bg-[#1A1A1F] border border-white/10 rounded-xl px-3 py-2 text-xs text-white">
+              <option value="full">🟢 مفتوحة بالكامل</option>
+              <option value="limited">🟡 محدودة</option>
+              <option value="locked">🔴 مقفولة</option>
+            </select>
+            <button type="button" id="hub-save-tool-override-btn" class="px-4 py-2 rounded-xl bg-cyan-400 text-black font-bold text-xs cursor-pointer">تطبيق على الأداة</button>
+          </div>
+        </div>
+        <div class="flex justify-end">
+          <button type="button" id="hub-open-limits-btn" class="px-4 py-2 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-zinc-300 text-[11px] cursor-pointer"><i class="fa-solid fa-gauge-high ml-1"></i>تعديل الحدود اليومية المخصصة (متقدم)</button>
+        </div>
+      </div>
+
+      <!-- Hub Panel 4: Danger Zone (Ban / Delete) -->
+      <div id="hub-panel-danger" class="hidden space-y-3 text-xs">
+        <div class="p-4 rounded-2xl border border-amber-500/25 bg-amber-950/15 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div id="hub-ban-heading" class="font-bold text-amber-200">إيقاف الحساب مؤقتاً (Ban)</div>
+            <p class="text-[11px] text-zinc-400 mt-0.5">يمنع المستخدم من استخدام الموقع والإضافة فوراً مع عرض سبب الإيقاف.</p>
+          </div>
+          <button type="button" id="hub-ban-btn" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-xs shrink-0 cursor-pointer">إيقاف الحساب</button>
+        </div>
+
+        <div class="p-4 rounded-2xl border border-rose-500/30 bg-rose-950/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="font-bold text-rose-300">حذف الحساب نهائياً</div>
+            <p class="text-[11px] text-zinc-400 mt-0.5">إجراء نهائي لا يمكن التراجع عنه — يحذف الحساب من النظام بالكامل.</p>
+          </div>
+          <button type="button" id="hub-delete-btn" class="px-4 py-2 rounded-xl border border-rose-500/40 bg-rose-600/20 hover:bg-rose-600 text-rose-200 hover:text-white font-bold text-xs shrink-0 cursor-pointer"><i class="fa-solid fa-trash-can ml-1"></i>حذف نهائي</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- Modal: Ban / Unban User -->
   <div id="modal-ban-user" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
@@ -2047,41 +2149,15 @@
             <td class="py-3 px-4 text-center">
               ${protectedFromPartner
                 ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-300 text-[10px] font-bold"><i class="fa-solid fa-crown"></i> المالك الأساسي (محمي)</span>`
-                : `<div class="flex items-center justify-center gap-1.5">
-                ${isBanned
-                  ? `<button onclick="openBanModal('${user.uid}', '${escapeHtml(user.email)}', 'unban')" class="px-2.5 py-1 rounded-lg border border-emerald-500/30 bg-emerald-950/20 text-emerald-300 hover:bg-emerald-900/40 text-[10px] transition" title="إلغاء الحظر وتنشيط الحساب">
-                       <i class="fa-solid fa-unlock"></i> تفعيل
-                     </button>`
-                  : `<button onclick="openBanModal('${user.uid}', '${escapeHtml(user.email)}', 'ban')" class="px-2.5 py-1 rounded-lg border border-red-500/30 bg-red-950/20 text-red-400 hover:bg-red-900/40 text-[10px] transition" title="حظر الحساب مع سبب">
-                       <i class="fa-solid fa-ban"></i> حظر
-                     </button>`
-                }
-
-                <button onclick="openSubscriptionModal('${user.uid}', '${escapeHtml(user.email)}', '${user.plan}')" class="px-2.5 py-1 rounded-lg border border-indigo-500/30 bg-indigo-950/20 text-indigo-300 hover:bg-indigo-900/40 text-[10px] transition" title="إدارة اشتراك المستخدم وتجديد المدة">
-                  <i class="fa-solid fa-calendar-check"></i> اشتراك
+                : `<div class="flex items-center justify-center gap-2">
+                <button onclick="openSubscriptionModal('${user.uid}', '${escapeHtml(user.email)}', '${user.plan}')" class="px-3 py-1.5 rounded-xl border border-indigo-500/30 bg-indigo-500/15 hover:bg-indigo-500/30 text-indigo-200 font-bold text-[11px] transition flex items-center gap-1.5 cursor-pointer" title="تفعيل أو تجديد الاشتراك بسرعة">
+                  <i class="fa-solid fa-bolt text-indigo-400 text-[10px]"></i>
+                  <span>اشتراك</span>
                 </button>
 
-                <button onclick="openChangePlanModal('${user.uid}', '${escapeHtml(user.email)}', '${user.plan}')" class="px-2.5 py-1 rounded-lg border border-white/10 hover:border-white/20 bg-white/5 text-zinc-300 hover:text-white text-[10px] transition" title="تغيير الباقة">
-                  <i class="fa-solid fa-layer-group"></i> الباقة
-                </button>
-
-                <button onclick="openOverridesModal('${user.uid}', '${escapeHtml(user.email)}')" class="px-2.5 py-1 rounded-lg border border-white/10 hover:border-white/20 bg-white/5 text-zinc-300 hover:text-white text-[10px] transition" title="تخصيص حدود خاصة">
-                  <i class="fa-solid fa-sliders"></i> حدود
-                </button>
-
-                <button onclick="openCreditsModal('${user.uid}', '${escapeHtml(user.email)}')" class="px-2.5 py-1 rounded-lg border border-amber-500/30 bg-amber-950/20 text-amber-300 hover:bg-amber-900/40 text-[10px] transition" title="إضافة رصيد إضافي">
-                  <i class="fa-solid fa-plus"></i> رصيد
-                </button>
-
-                <button onclick="handleRevokeDevices('${user.uid}')" class="px-2 py-1 rounded-lg border border-white/10 hover:border-red-500/30 text-zinc-400 hover:text-red-400 text-[10px] transition" title="إلغاء اقتران أجهزة الإضافة لهذا الحساب">
-                  <i class="fa-solid fa-link-slash"></i>
-                </button>
-                <button onclick="showUserDevices('${user.uid}')" class="px-2 py-1 rounded-lg border border-cyan-500/20 text-cyan-300 hover:bg-cyan-500/10 text-[10px] transition" title="عرض أجهزة هذا المستخدم">
-                  <i class="fa-solid fa-desktop"></i> الأجهزة
-                </button>
-
-                <button onclick="handleDeleteUser('${user.uid}')" class="px-2 py-1 rounded-lg border border-white/10 hover:border-red-500/30 text-zinc-400 hover:text-red-400 text-[10px] transition" title="حذف الحساب نهائياً">
-                  <i class="fa-solid fa-trash-can"></i>
+                <button onclick="openUserHub('${user.uid}')" class="px-3 py-1.5 rounded-xl border border-white/10 hover:border-cyan-400/40 bg-white/5 hover:bg-cyan-500/10 text-zinc-200 hover:text-white font-semibold text-[11px] transition flex items-center gap-1.5 cursor-pointer" title="إدارة كاملة: الأجهزة، الاستثناءات، الحظر والحذف">
+                  <i class="fa-solid fa-sliders text-cyan-400 text-[10px]"></i>
+                  <span>إدارة</span>
                 </button>
               </div>`}
             </td>
@@ -2094,6 +2170,150 @@
     function closeModal(modalId) {
       document.getElementById(modalId)?.classList.add('hidden');
       document.getElementById(modalId)?.classList.remove('flex');
+    }
+
+    let currentHubUser = null;
+
+    function openUserHub(uid) {
+      const user = (allUsers || []).find(u => u.uid === uid);
+      if (!user) return showToast('تعذر العثور على بيانات المستخدم.', 'error');
+      const isOwnerTarget = String(user.email || '').trim().toLowerCase() === ADMIN_BOOTSTRAP_EMAIL;
+      if (isOwnerTarget && currentAdminRole !== 'super_admin') {
+        return showToast('لا يمكن تعديل حساب المالك الأساسي.', 'error');
+      }
+      currentHubUser = user;
+      const isBanned = user.status === 'banned' || user.status === 'suspended';
+
+      document.getElementById('hub-user-avatar').textContent = (user.displayName || user.email || 'M').charAt(0).toUpperCase();
+      document.getElementById('hub-user-name').textContent = user.displayName || 'مستخدم';
+      document.getElementById('hub-user-email').textContent = `${user.email || 'بدون بريد'} · ${user.uid}`;
+
+      document.getElementById('hub-stat-plan').textContent = user.plan === 'pro' ? 'احترافية (Pro)' : 'مجانية (Free)';
+      const stEl = document.getElementById('hub-stat-status');
+      stEl.textContent = isBanned ? 'موقوف (Banned)' : 'نشط';
+      stEl.className = isBanned ? 'font-bold text-rose-400 mt-0.5' : 'font-bold text-emerald-400 mt-0.5';
+      document.getElementById('hub-stat-usage').textContent = user.todayUsage || 0;
+      document.getElementById('hub-stat-devices').textContent = user.devicesCount || 0;
+
+      const expStr = user.expires_at ? new Date(user.expires_at).toLocaleString('ar-EG') : 'بلا تاريخ انتهاء';
+      const daysStr = user.days_left != null ? ` (متبقي ${user.days_left} يوم)` : '';
+      const notesStr = user.subscription?.notes ? `<div class="mt-1 text-zinc-400">ملاحظة: ${escapeHtml(user.subscription.notes)}</div>` : '';
+      document.getElementById('hub-sub-details').innerHTML = `
+        <div>الباقة الحالية: <b class="text-white">${escapeHtml(user.plan || 'free')}</b></div>
+        <div class="mt-1">تاريخ الانتهاء: <span class="font-mono text-cyan-300">${expStr}${daysStr}</span></div>
+        ${notesStr}
+      `;
+
+      document.getElementById('hub-open-sub-btn').onclick = () => {
+        closeModal('modal-user-hub');
+        openSubscriptionModal(user.uid, user.email || '', user.plan || 'free');
+      };
+      document.getElementById('hub-copy-uid-btn').onclick = () => {
+        navigator.clipboard.writeText(user.uid);
+        showToast('تم نسخ معرف المستخدم (UID).', 'info');
+      };
+
+      // Devices wiring
+      document.getElementById('hub-revoke-devices-btn').onclick = async () => {
+        await handleRevokeDevices(user.uid);
+        loadHubUserDevices(user.uid);
+      };
+
+      // Tool override dropdown population
+      const toolSel = document.getElementById('hub-override-tool');
+      const toolsList = currentToolAccess?.tools || [];
+      if (toolSel) {
+        toolSel.innerHTML = toolsList.length
+          ? toolsList.map(t => `<option value="${escapeHtml(t.key)}">${escapeHtml(t.name_ar)} (${escapeHtml(t.key)})</option>`).join('')
+          : '<option value="image_generate">توليد الصور (image_generate)</option><option value="voiceover">التعليق الصوتي (voiceover)</option><option value="transcription">التفريغ (transcription)</option><option value="video_generate">توليد الفيديو (video_generate)</option>';
+      }
+      document.getElementById('hub-save-tool-override-btn').onclick = async () => {
+        const tool_key = document.getElementById('hub-override-tool').value;
+        const access = document.getElementById('hub-override-access').value;
+        try {
+          await apiAdminRequest('admin_save_tool_override', { user_id: user.uid, plan_id: '', tool_key, access });
+          showToast('تم حفظ استثناء الأداة لهذا المستخدم بنجاح ✓', 'success');
+        } catch (err) {
+          showToast(err.message || 'تعذر حفظ الاستثناء.', 'error');
+        }
+      };
+      document.getElementById('hub-open-limits-btn').onclick = () => {
+        closeModal('modal-user-hub');
+        openOverridesModal(user.uid, user.email || '');
+      };
+
+      // Danger Zone wiring
+      const banHeading = document.getElementById('hub-ban-heading');
+      const banBtn = document.getElementById('hub-ban-btn');
+      if (isBanned) {
+        banHeading.textContent = 'إعادة تفعيل الحساب (إلغاء الحظر)';
+        banBtn.textContent = 'إلغاء الحظر وتفعيل الحساب';
+        banBtn.className = 'px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shrink-0 cursor-pointer';
+        banBtn.onclick = () => { closeModal('modal-user-hub'); openBanModal(user.uid, user.email || '', 'unban'); };
+      } else {
+        banHeading.textContent = 'إيقاف الحساب مؤقتاً (Ban)';
+        banBtn.textContent = 'إيقاف الحساب';
+        banBtn.className = 'px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-xs shrink-0 cursor-pointer';
+        banBtn.onclick = () => { closeModal('modal-user-hub'); openBanModal(user.uid, user.email || '', 'ban'); };
+      }
+      document.getElementById('hub-delete-btn').onclick = async () => {
+        closeModal('modal-user-hub');
+        await handleDeleteUser(user.uid);
+      };
+
+      switchUserHubTab('sub');
+      const modal = document.getElementById('modal-user-hub');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function switchUserHubTab(tab) {
+      const tabs = ['sub', 'devices', 'tools', 'danger'];
+      tabs.forEach(t => {
+        const panel = document.getElementById(`hub-panel-${t}`);
+        const btn = document.getElementById(`hub-tab-btn-${t}`);
+        if (!panel || !btn) return;
+        const active = t === tab;
+        panel.classList.toggle('hidden', !active);
+        if (t === 'danger') {
+          btn.className = active
+            ? 'px-3.5 py-2 rounded-xl bg-rose-500/25 border border-rose-400/50 text-rose-200 font-bold cursor-pointer'
+            : 'px-3.5 py-2 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-300 hover:bg-rose-500/20 cursor-pointer';
+        } else {
+          btn.className = active
+            ? 'px-3.5 py-2 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 font-bold cursor-pointer'
+            : 'px-3.5 py-2 rounded-xl bg-white/5 border border-white/10 text-zinc-400 hover:text-white cursor-pointer';
+        }
+      });
+      if (tab === 'devices' && currentHubUser) loadHubUserDevices(currentHubUser.uid);
+    }
+
+    async function loadHubUserDevices(uid) {
+      const listEl = document.getElementById('hub-devices-list');
+      if (!listEl) return;
+      listEl.innerHTML = '<div class="p-4 text-center text-zinc-500"><i class="fa-solid fa-spinner fa-spin text-cyan-400 ml-1"></i> جاري تحميل أجهزة المستخدم…</div>';
+      try {
+        const result = await apiAdminRequest('admin_get_user_devices', { target_uid: uid });
+        const devices = result.devices || [];
+        if (!devices.length) {
+          listEl.innerHTML = '<div class="p-5 rounded-2xl bg-white/[0.02] border border-white/5 text-center text-zinc-500">لا توجد أجهزة مرتبطة بهذا الحساب حالياً.</div>';
+          return;
+        }
+        listEl.innerHTML = devices.map((d, i) => `
+          <div class="p-3 rounded-2xl bg-white/[0.03] border border-white/10 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+              <span class="w-8 h-8 rounded-xl bg-cyan-500/10 text-cyan-400 flex items-center justify-center"><i class="fa-solid fa-desktop"></i></span>
+              <div>
+                <div class="font-bold text-white">${escapeHtml(d.name || `جهاز #${i + 1}`)}</div>
+                <div class="text-[10px] text-zinc-400">${escapeHtml(d.platform || 'Premiere Pro')} · آخر نشاط: ${d.lastSeenAt ? new Date(d.lastSeenAt).toLocaleString('ar-EG') : 'غير معروف'}</div>
+              </div>
+            </div>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${d.revoked ? 'bg-rose-500/10 border border-rose-500/30 text-rose-400' : 'bg-emerald-500/10 border border-emerald-500/30 text-emerald-400'}">${d.revoked ? 'ملغي' : 'نشط'}</span>
+          </div>
+        `).join('');
+      } catch (err) {
+        listEl.innerHTML = `<div class="p-4 rounded-2xl bg-rose-950/20 border border-rose-500/30 text-rose-300 text-center">${escapeHtml(err.message || 'تعذر تحميل الأجهزة.')}</div>`;
+      }
     }
 
     let currentSubUid = '';
