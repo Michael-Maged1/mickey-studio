@@ -330,18 +330,44 @@
       <!-- Dynamic tool paywall and per-plan access matrix -->
       <section id="tab-content-tools" class="hidden space-y-6">
         <div id="tool-access-error" class="hidden"></div>
+
+        <!-- Simple 3-Mode Explainer Guide -->
+        <div class="p-5 rounded-3xl border border-white/10 bg-[#121216]/90 grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+          <div class="p-3.5 rounded-2xl bg-emerald-500/5 border border-emerald-500/20">
+            <div class="font-bold text-emerald-300 mb-1"><i class="fa-solid fa-gift ml-1"></i> 1. الوضع المجاني (الحالي)</div>
+            <p class="text-[11px] text-zinc-400 leading-relaxed">طالما مفتاح الـ Paywall بالأسفل <b class="text-white">متوقف (OFF)</b>، الإضافة والموقع مفتوحين 100% مجاناً لكل المستخدمين.</p>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-amber-500/5 border border-amber-500/20">
+            <div class="font-bold text-amber-300 mb-1"><i class="fa-solid fa-sliders ml-1"></i> 2. تحكم أداة بأداة (للعروض)</div>
+            <p class="text-[11px] text-zinc-400 leading-relaxed">فعّل الـ Paywall وحدد لكل أداة من الجدول هل هي <b class="text-emerald-300">مفتوحة</b> أو <b class="text-amber-300">محدودة</b> أو <b class="text-rose-300">مقفولة</b> للخطة المجانية.</p>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-rose-500/5 border border-rose-500/20">
+            <div class="font-bold text-rose-300 mb-1"><i class="fa-solid fa-lock ml-1"></i> 3. قفل الإضافة بالكامل</div>
+            <p class="text-[11px] text-zinc-400 leading-relaxed">لقفل الإضافة كلها بشاشة اشتراك لغير المشتركين، فعّل الـ Paywall + خيار <b class="text-white">قفل الإضافة بالكامل</b> من تبويب الباقات.</p>
+          </div>
+        </div>
+
         <div class="p-6 rounded-3xl border border-cyan-500/20 bg-[#121216] flex flex-col md:flex-row md:items-center justify-between gap-5">
           <div class="space-y-1.5">
-            <h2 class="text-base font-bold text-white">التحكم في الأدوات حسب الخطة</h2>
-            <p class="text-xs text-zinc-400">عند إيقاف المفتاح تبقى كل الأدوات مفتوحة. عند تفعيله تُطبّق المصفوفة فوراً على طلبات الخادم، وتُقفل الأدوات المحلية المقفولة في الواجهة.</p>
+            <h2 class="text-base font-bold text-white">المفتاح الرئيسي لتفعيل قيود الأدوات (Paywall)</h2>
+            <p class="text-xs text-zinc-400">عند إيقاف المفتاح تبقى كل الأدوات مفتوحة للجميع. عند تفعيله تُطبّق المصفوفة فوراً على السيرفر وعلى الأدوات المحلية في إضافة Premiere Pro.</p>
           </div>
           <label class="flex items-center gap-3 cursor-pointer shrink-0"><span id="paywall-label" class="text-xs font-bold text-zinc-300">جاري القراءة…</span><input id="toggle-paywall" type="checkbox" onchange="handleTogglePaywall(this.checked)" class="w-5 h-5 accent-cyan-400"></label>
         </div>
 
         <div class="p-5 rounded-3xl border border-white/10 bg-[#121216] space-y-4">
-          <div><h3 class="text-sm font-bold text-white">مصفوفة صلاحيات الأدوات</h3><p class="text-[11px] text-zinc-400 mt-1">تعديل الوصول والحد بحسب الخطة والأداة، ثم حفظ التغييرات.</p></div>
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-bold text-white">مصفوفة صلاحيات الأدوات (تحكم فردي أو جماعي)</h3>
+              <p class="text-[11px] text-zinc-400 mt-1">اختر حالة كل أداة للخطة المجانية أو Pro، أو استخدم أزرار الاختصار السريع ثم اضغط "حفظ صلاحيات الأدوات".</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="applyFreePlanPreset('locked')" class="px-3.5 py-2 rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 font-bold text-[11px] transition cursor-pointer"><i class="fa-solid fa-lock ml-1"></i>قفل كل الأدوات (Free)</button>
+              <button type="button" onclick="applyFreePlanPreset('full')" class="px-3.5 py-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 font-bold text-[11px] transition cursor-pointer"><i class="fa-solid fa-lock-open ml-1"></i>فتح كل الأدوات (عرض مجاني)</button>
+            </div>
+          </div>
           <div class="overflow-x-auto rounded-2xl border border-white/5"><table class="w-full text-right text-xs"><thead id="tool-access-head" class="bg-white/[0.03] text-zinc-300"></thead><tbody id="tool-access-body" class="divide-y divide-white/5"><tr><td class="p-6 text-center text-zinc-500">جاري تحميل إعدادات الأدوات…</td></tr></tbody></table></div>
-          <div class="flex justify-end"><button type="button" onclick="handleSaveToolAccess()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 text-black font-bold text-xs"><i class="fa-solid fa-floppy-disk ml-1"></i>حفظ صلاحيات الأدوات</button></div>
+          <div class="flex justify-end"><button type="button" onclick="handleSaveToolAccess()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 text-black font-bold text-xs cursor-pointer"><i class="fa-solid fa-floppy-disk ml-1"></i>حفظ صلاحيات الأدوات</button></div>
         </div>
 
         <div class="p-5 rounded-3xl border border-white/10 bg-[#121216] space-y-4">
@@ -512,6 +538,90 @@
             <i class="fa-solid fa-floppy-disk"></i>
             <span>حفظ تعديلات الباقات في الخادم</span>
           </button>
+        </div>
+
+        <!-- Pricing Page & Payment Methods Config Card (Firestore public_config/pricing) -->
+        <div class="p-6 rounded-3xl border border-cyan-500/25 bg-[#121216] space-y-5 shadow-xl">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/10 pb-4">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2.5">
+                <span class="w-8 h-8 rounded-xl bg-cyan-500/10 text-cyan-400 flex items-center justify-center text-sm"><i class="fa-solid fa-credit-card"></i></span>
+                <h3 class="text-base font-bold text-white">إعدادات صفحة الاشتراكات وطرق الدفع (/pricing)</h3>
+              </div>
+              <p class="text-xs text-zinc-400">حدد سعر الاشتراك الشهري والسنوي وروابط الدفع (InstaPay / PayPal / المحفظة الإلكترونية) وخيار قفل الإضافة بالكامل. أي تعديل هنا يظهر فوراً في صفحة الأسعار.</p>
+            </div>
+            <a href="/pricing" target="_blank" class="px-4 py-2 rounded-xl border border-cyan-500/30 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 text-xs font-bold transition inline-flex items-center gap-2 shrink-0">
+              <span>معاينة صفحة الاشتراكات</span>
+              <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+            </a>
+          </div>
+
+          <!-- Full Extension Lock Switch -->
+          <div class="p-4 rounded-2xl border border-rose-500/25 bg-rose-950/15 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="space-y-1">
+              <div class="text-xs font-bold text-rose-200 flex items-center gap-2">
+                <i class="fa-solid fa-shield-halved text-rose-400"></i>
+                <span>قفل الإضافة بالكامل لغير المشتركين (Full Extension Lock)</span>
+              </div>
+              <p class="text-[11px] text-zinc-400 leading-relaxed">
+                عند تفعيل هذا الخيار (مع تفعيل الـ Paywall)، تظهر شاشة اشتراك كاملة داخل إضافة Premiere Pro تمنع استخدام أي أداة إلا بعد الاشتراك. عند إيقافه، تعمل الإضافة بنظام التحكم الفردي أداة بأداة.
+              </p>
+            </div>
+            <label class="flex items-center gap-3 cursor-pointer shrink-0">
+              <span id="pricing-full-lock-label" class="text-xs font-bold text-zinc-300">متوقف (تحكم أداة بأداة)</span>
+              <input id="pricing-full-lock" type="checkbox" onchange="updateFullLockLabel(this.checked)" class="w-5 h-5 accent-rose-500">
+            </label>
+          </div>
+
+          <!-- Prices Row -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+            <div>
+              <label for="pricing-monthly-price" class="block text-zinc-300 font-semibold mb-1.5">قيمة الاشتراك الشهري</label>
+              <input id="pricing-monthly-price" type="number" min="0" max="1000000" step="1" placeholder="مثال: 250" class="w-full bg-[#18181C] border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white font-mono">
+            </div>
+            <div>
+              <label for="pricing-yearly-price" class="block text-zinc-300 font-semibold mb-1.5">قيمة الاشتراك السنوي</label>
+              <input id="pricing-yearly-price" type="number" min="0" max="10000000" step="1" placeholder="مثال: 2200" class="w-full bg-[#18181C] border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white font-mono">
+            </div>
+            <div>
+              <label for="pricing-currency" class="block text-zinc-300 font-semibold mb-1.5">العملة (تظهر بجانب السعر)</label>
+              <input id="pricing-currency" type="text" maxlength="10" value="EGP" placeholder="EGP أو USD" dir="ltr" class="w-full bg-[#18181C] border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white font-mono">
+            </div>
+          </div>
+
+          <!-- Payment Links Grid -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+            <div>
+              <label for="pricing-instapay-link" class="block text-zinc-300 font-semibold mb-1.5"><i class="fa-solid fa-building-columns text-purple-400 ml-1"></i> رابط أو عنوان InstaPay</label>
+              <input id="pricing-instapay-link" type="text" maxlength="500" dir="ltr" placeholder="https://ipn.eg/S/... أو username@instapay" class="w-full bg-[#18181C] border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white font-mono">
+              <p class="text-[10px] text-zinc-500 mt-1">اتركه فارغاً الآن وأضفه لاحقاً؛ سيظهر في صفحة الدفع مع QR Code وزر نسخ.</p>
+            </div>
+            <div>
+              <label for="pricing-paypal-link" class="block text-zinc-300 font-semibold mb-1.5"><i class="fa-brands fa-paypal text-sky-400 ml-1"></i> رابط PayPal</label>
+              <input id="pricing-paypal-link" type="text" maxlength="500" dir="ltr" placeholder="https://paypal.me/MichaelMaged16" class="w-full bg-[#18181C] border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white font-mono">
+            </div>
+            <div>
+              <label for="pricing-wallet-number" class="block text-zinc-300 font-semibold mb-1.5"><i class="fa-solid fa-wallet text-emerald-400 ml-1"></i> رقم المحفظة الإلكترونية (فودافون / اتصالات / أورنج كاش)</label>
+              <input id="pricing-wallet-number" type="text" maxlength="64" dir="ltr" placeholder="01515034914" class="w-full bg-[#18181C] border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white font-mono">
+            </div>
+            <div>
+              <label for="pricing-contact-link" class="block text-zinc-300 font-semibold mb-1.5"><i class="fa-brands fa-whatsapp text-emerald-400 ml-1"></i> رابط إرسال إيصال الدفع وتفعيل الاشتراك</label>
+              <input id="pricing-contact-link" type="text" maxlength="500" dir="ltr" placeholder="https://wa.me/201515034914" class="w-full bg-[#18181C] border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white font-mono">
+            </div>
+          </div>
+
+          <div class="text-xs">
+            <label for="pricing-promo-note" class="block text-zinc-300 font-semibold mb-1.5"><i class="fa-solid fa-bullhorn text-amber-400 ml-1"></i> رسالة عرض ترويجي (اختياري — تظهر أعلى صفحة الاشتراكات)</label>
+            <input id="pricing-promo-note" type="text" maxlength="500" placeholder="مثال: عرض خاص لفترة محدودة — خصم 25% على الاشتراك السنوي!" class="w-full bg-[#18181C] border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white">
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-white/5">
+            <span id="pricing-config-status" class="text-[11px] text-zinc-500">يتم الحفظ مباشرة في Firestore (public_config/pricing)</span>
+            <button id="btn-save-pricing-config" type="button" onclick="handleSavePricingPublicConfig()" class="px-6 py-2.5 rounded-2xl bg-gradient-to-r from-cyan-400 to-blue-500 text-black font-bold text-xs hover:opacity-90 transition flex items-center gap-2 cursor-pointer">
+              <i class="fa-solid fa-floppy-disk"></i>
+              <span>حفظ إعدادات الأسعار وطرق الدفع</span>
+            </button>
+          </div>
         </div>
 
         <div class="p-6 rounded-3xl border border-amber-500/20 bg-[#121216] space-y-5 shadow-lg">
@@ -1260,6 +1370,7 @@
       loadSystemHealth().catch(() => {});
       loadUsers().catch(() => {});
       loadPlansConfig().catch(() => {});
+      loadPricingPublicConfig().catch(() => {});
       loadToolAccessConfig().catch(() => {});
       loadCoupons().catch(() => {});
       loadGeminiPool().catch(() => {});
@@ -1410,7 +1521,8 @@
         const access = row.access || (tool.category === 'local' ? 'full' : 'locked');
         const limit = row.monthly_limit ?? '';
         const unit = row.limit_unit || 'month';
-        return `<td class="p-3 min-w-48"><select data-tool-access="${escapeHtml(tool.key)}" data-plan="${escapeHtml(plan.id)}" class="w-full bg-[#18181C] border border-white/10 rounded-lg p-2 text-white"><option value="full" ${access === 'full' ? 'selected' : ''}>مفتوحة بالكامل</option><option value="limited" ${access === 'limited' ? 'selected' : ''}>محدودة</option><option value="locked" ${access === 'locked' ? 'selected' : ''}>مقفولة</option></select><div class="flex gap-1 mt-2"><input data-tool-limit="${escapeHtml(tool.key)}" data-plan="${escapeHtml(plan.id)}" type="number" min="0" value="${escapeHtml(String(limit))}" placeholder="بلا حد" class="w-24 bg-[#18181C] border border-white/10 rounded-lg p-2 text-white"><select data-tool-unit="${escapeHtml(tool.key)}" data-plan="${escapeHtml(plan.id)}" class="bg-[#18181C] border border-white/10 rounded-lg p-2 text-white"><option value="month" ${unit === 'month' ? 'selected' : ''}>شهري</option><option value="day" ${unit === 'day' ? 'selected' : ''}>يومي</option></select></div></td>`;
+        const borderClass = access === 'full' ? 'border-emerald-500/40 text-emerald-300' : (access === 'limited' ? 'border-amber-500/40 text-amber-300' : 'border-rose-500/40 text-rose-300');
+        return `<td class="p-3 min-w-48"><select data-tool-access="${escapeHtml(tool.key)}" data-plan="${escapeHtml(plan.id)}" onchange="styleToolAccessSelect(this)" class="w-full bg-[#18181C] border ${borderClass} rounded-lg p-2 font-semibold"><option value="full" ${access === 'full' ? 'selected' : ''}>🟢 مفتوحة بالكامل</option><option value="limited" ${access === 'limited' ? 'selected' : ''}>🟡 محدودة بعدد</option><option value="locked" ${access === 'locked' ? 'selected' : ''}>🔴 مقفولة</option></select><div class="flex gap-1 mt-2"><input data-tool-limit="${escapeHtml(tool.key)}" data-plan="${escapeHtml(plan.id)}" type="number" min="0" value="${escapeHtml(String(limit))}" placeholder="بلا حد" class="w-24 bg-[#18181C] border border-white/10 rounded-lg p-2 text-white"><select data-tool-unit="${escapeHtml(tool.key)}" data-plan="${escapeHtml(plan.id)}" class="bg-[#18181C] border border-white/10 rounded-lg p-2 text-white"><option value="month" ${unit === 'month' ? 'selected' : ''}>شهري</option><option value="day" ${unit === 'day' ? 'selected' : ''}>يومي</option></select></div></td>`;
       }).join('')}</tr>`).join('');
       const planSelect = document.getElementById('tool-override-plan');
       if (planSelect) planSelect.innerHTML = '<option value="">بدون تغيير الخطة</option>' + plans.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`).join('');
@@ -1418,6 +1530,113 @@
       if (toolSelect) toolSelect.innerHTML = '<option value="">بدون استثناء أداة</option>' + tools.map(t => `<option value="${escapeHtml(t.key)}">${escapeHtml(t.name_ar)}</option>`).join('');
       const audit = document.getElementById('tool-access-audit');
       if (audit) audit.innerHTML = (result.audit || []).map(item => `<tr><td class="p-3">${escapeHtml(item.actor)}</td><td class="p-3">${escapeHtml(item.target)}</td><td class="p-3">${escapeHtml(item.action)} · ${escapeHtml(item.details_json || '')}</td><td class="p-3">${escapeHtml(item.created_at)}</td></tr>`).join('') || '<tr><td colspan="4" class="p-5 text-center text-zinc-500">لا توجد تغييرات مسجلة.</td></tr>';
+    }
+
+    function styleToolAccessSelect(select) {
+      if (!select) return;
+      select.classList.remove('border-emerald-500/40', 'text-emerald-300', 'border-amber-500/40', 'text-amber-300', 'border-rose-500/40', 'text-rose-300', 'border-white/10', 'text-white');
+      if (select.value === 'full') select.classList.add('border-emerald-500/40', 'text-emerald-300');
+      else if (select.value === 'limited') select.classList.add('border-amber-500/40', 'text-amber-300');
+      else select.classList.add('border-rose-500/40', 'text-rose-300');
+    }
+
+    function applyFreePlanPreset(mode) {
+      const selects = document.querySelectorAll('[data-tool-access][data-plan="free"]');
+      if (!selects.length) return showToast('انتظر حتى يتم تحميل مصفوفة الأدوات أولاً.', 'warning');
+      selects.forEach(sel => {
+        sel.value = mode;
+        styleToolAccessSelect(sel);
+      });
+      showToast(
+        mode === 'locked'
+          ? 'تم تحديد كل الأدوات كـ "مقفولة" للخطة المجانية — اضغط "حفظ صلاحيات الأدوات" لتطبيق التغيير.'
+          : 'تم تحديد كل الأدوات كـ "مفتوحة بالكامل" للخطة المجانية — اضغط "حفظ صلاحيات الأدوات" لتطبيق التغيير.',
+        'info'
+      );
+    }
+
+    function updateFullLockLabel(checked) {
+      const lbl = document.getElementById('pricing-full-lock-label');
+      if (!lbl) return;
+      lbl.textContent = checked ? 'مفعّل (قفل شامل للإضافة)' : 'متوقف (تحكم أداة بأداة)';
+      lbl.className = checked ? 'text-xs font-bold text-rose-400' : 'text-xs font-bold text-zinc-300';
+    }
+
+    async function loadPricingPublicConfig() {
+      const statusEl = document.getElementById('pricing-config-status');
+      try {
+        const db = firebase.firestore();
+        const snap = await db.collection('public_config').doc('pricing').get();
+        const d = snap.exists ? (snap.data() || {}) : {};
+        document.getElementById('pricing-monthly-price').value = d.monthly_price ?? 0;
+        document.getElementById('pricing-yearly-price').value = d.yearly_price ?? 0;
+        document.getElementById('pricing-currency').value = d.currency || 'EGP';
+        document.getElementById('pricing-instapay-link').value = d.instapay_link || '';
+        document.getElementById('pricing-paypal-link').value = d.paypal_link || 'https://paypal.me/MichaelMaged16';
+        document.getElementById('pricing-wallet-number').value = d.wallet_number || '01515034914';
+        document.getElementById('pricing-contact-link').value = d.contact_link || 'https://wa.me/201515034914';
+        document.getElementById('pricing-promo-note').value = d.promo_note || '';
+        const lockEl = document.getElementById('pricing-full-lock');
+        if (lockEl) {
+          lockEl.checked = Boolean(d.full_extension_lock);
+          updateFullLockLabel(lockEl.checked);
+        }
+        if (statusEl) statusEl.textContent = snap.exists ? 'تم تحميل إعدادات الأسعار وطرق الدفع من Firestore ✓' : 'القيم الافتراضية جاهزة — اضغط حفظ لإنشاء إعدادات صفحة الأسعار.';
+      } catch (err) {
+        if (statusEl) statusEl.textContent = `ملاحظة: تعذر قراءة public_config/pricing (${err?.message || 'تحقق من نشر قواعد Firestore'}).`;
+      }
+    }
+
+    async function handleSavePricingPublicConfig() {
+      const btn = document.getElementById('btn-save-pricing-config');
+      const statusEl = document.getElementById('pricing-config-status');
+      const monthly = Number(document.getElementById('pricing-monthly-price').value || 0);
+      const yearly = Number(document.getElementById('pricing-yearly-price').value || 0);
+      const currency = (document.getElementById('pricing-currency').value || 'EGP').trim().slice(0, 10) || 'EGP';
+      const instapay_link = (document.getElementById('pricing-instapay-link').value || '').trim().slice(0, 500);
+      const paypal_link = (document.getElementById('pricing-paypal-link').value || '').trim().slice(0, 500);
+      const wallet_number = (document.getElementById('pricing-wallet-number').value || '').trim().slice(0, 64);
+      const contact_link = (document.getElementById('pricing-contact-link').value || '').trim().slice(0, 500);
+      const promo_note = (document.getElementById('pricing-promo-note').value || '').trim().slice(0, 500);
+      const full_extension_lock = Boolean(document.getElementById('pricing-full-lock')?.checked);
+
+      if (!Number.isFinite(monthly) || monthly < 0 || monthly > 1000000) {
+        return showToast('يرجى إدخال سعر شهري صحيح (0 إلى 1,000,000).', 'warning');
+      }
+      if (!Number.isFinite(yearly) || yearly < 0 || yearly > 10000000) {
+        return showToast('يرجى إدخال سعر سنوي صحيح (0 إلى 10,000,000).', 'warning');
+      }
+
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري الحفظ…';
+      }
+      try {
+        const db = firebase.firestore();
+        await db.collection('public_config').doc('pricing').set({
+          monthly_price: monthly,
+          yearly_price: yearly,
+          currency,
+          instapay_link,
+          paypal_link,
+          wallet_number,
+          contact_link,
+          promo_note,
+          full_extension_lock,
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }, { merge: false });
+        if (statusEl) statusEl.textContent = 'تم الحفظ بنجاح ✓ — التغييرات ظاهرة الآن في /pricing والإضافة.';
+        showToast('تم حفظ إعدادات الأسعار وطرق الدفع وقفل الإضافة بنجاح ✓', 'success');
+      } catch (err) {
+        const msg = err?.message || 'تعذر الحفظ';
+        if (statusEl) statusEl.textContent = `خطأ في الحفظ: ${msg}`;
+        showToast(`تعذر حفظ إعدادات الأسعار: ${msg}`, 'error');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i><span>حفظ إعدادات الأسعار وطرق الدفع</span>';
+        }
+      }
     }
 
     async function handleTogglePaywall(enabled) {

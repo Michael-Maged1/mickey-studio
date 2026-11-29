@@ -83,6 +83,72 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // ===== دالة التحقق: نص اختياري بطول محدد =====
+    function isValidOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    // ===== دالة التحقق: صحة بيانات إعدادات التسعير العامة (Pricing Config) =====
+    // Assumed Data Model — Collection: public_config, Document ID: 'pricing'
+    // Fields:
+    //   - monthly_price: number (required, 0..1000000)
+    //   - yearly_price: number (required, 0..10000000)
+    //   - currency: string (required, 1..10 chars)
+    //   - full_extension_lock: bool (required)
+    //   - instapay_link: string (optional, 0..500 chars)
+    //   - paypal_link: string (optional, 0..500 chars)
+    //   - wallet_number: string (optional, 0..64 chars)
+    //   - contact_link: string (optional, 0..500 chars)
+    //   - promo_note: string (optional, 0..500 chars)
+    //   - updatedAt: timestamp (optional)
+    function isValidPricingConfig(data) {
+      return data.keys().hasOnly([
+          'monthly_price',
+          'yearly_price',
+          'currency',
+          'instapay_link',
+          'paypal_link',
+          'wallet_number',
+          'contact_link',
+          'full_extension_lock',
+          'promo_note',
+          'updatedAt'
+        ])
+        && data.keys().hasAll([
+          'monthly_price',
+          'yearly_price',
+          'currency',
+          'full_extension_lock'
+        ])
+        && data.monthly_price is number
+        && data.monthly_price >= 0
+        && data.monthly_price <= 1000000
+        && data.yearly_price is number
+        && data.yearly_price >= 0
+        && data.yearly_price <= 10000000
+        && data.currency is string
+        && data.currency.size() >= 1
+        && data.currency.size() <= 10
+        && data.full_extension_lock is bool
+        && isValidOptionalString(data, 'instapay_link', 500)
+        && isValidOptionalString(data, 'paypal_link', 500)
+        && isValidOptionalString(data, 'wallet_number', 64)
+        && isValidOptionalString(data, 'contact_link', 500)
+        && isValidOptionalString(data, 'promo_note', 500)
+        && (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    // ===== 8. الإعدادات العامة المتاحة للجميع (Public Config: الأسعار وروابط الدفع) =====
+    // القراءة الفردية (get) متاحة للجميع لمستند pricing فقط؛ القائمة والحذف محظوران؛ الكتابة للمشرف فقط مع تحقق صارم
+    match /public_config/{docId} {
+      allow get: if docId == 'pricing';
+      allow list: if false;
+      allow create, update: if isAdmin()
+        && docId == 'pricing'
+        && isValidPricingConfig(request.resource.data);
+      allow delete: if false;
+    }
+
     // ===== حظر أي مسار أو مجموعة أخرى غير معرّفة =====
     match /{document=**} {
       allow read, write: if false;
