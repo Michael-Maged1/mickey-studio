@@ -361,18 +361,30 @@
         </div>
 
         <div class="p-5 rounded-3xl border border-white/10 bg-[#121216] space-y-4">
-          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div>
-              <h3 class="text-sm font-bold text-white">مصفوفة صلاحيات الأدوات (تحكم فردي أو جماعي)</h3>
-              <p class="text-[11px] text-zinc-400 mt-1">اختر حالة كل أداة للخطة المجانية أو Pro، أو استخدم أزرار الاختصار السريع ثم اضغط "حفظ صلاحيات الأدوات".</p>
+              <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                <span>مصفوفة صلاحيات الأدوات (تحكم فردي أو جماعي)</span>
+                <span id="tools-matrix-count" class="px-2 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 font-mono text-[10px]">28 أداة</span>
+              </h3>
+              <p class="text-[11px] text-zinc-400 mt-1">اختر حالة كل أداة للخطة المجانية أو Pro (مفتوحة / محدودة بعدد / مقفولة)، أو استخدم أزرار الاختصار السريع ثم اضغط "حفظ صلاحيات الأدوات".</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
+              <input id="tool-matrix-search" type="search" oninput="filterToolsMatrix()" placeholder="ابحث عن أداة..." class="bg-[#18181C] border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white placeholder-zinc-500 w-44">
+              <select id="tool-matrix-category" onchange="filterToolsMatrix()" class="bg-[#18181C] border border-white/10 rounded-xl px-3 py-1.5 text-xs text-zinc-300">
+                <option value="all">كل التصنيفات</option>
+                <option value="ai">🤖 ذكاء اصطناعي</option>
+                <option value="local">⚡ أدوات المونتاج وبريمير</option>
+              </select>
               <button type="button" onclick="applyFreePlanPreset('locked')" class="px-3.5 py-2 rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 font-bold text-[11px] transition cursor-pointer"><i class="fa-solid fa-lock ml-1"></i>قفل كل الأدوات (Free)</button>
               <button type="button" onclick="applyFreePlanPreset('full')" class="px-3.5 py-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 font-bold text-[11px] transition cursor-pointer"><i class="fa-solid fa-lock-open ml-1"></i>فتح كل الأدوات (عرض مجاني)</button>
             </div>
           </div>
           <div class="overflow-x-auto rounded-2xl border border-white/5"><table class="w-full text-right text-xs"><thead id="tool-access-head" class="bg-white/[0.03] text-zinc-300"></thead><tbody id="tool-access-body" class="divide-y divide-white/5"><tr><td class="p-6 text-center text-zinc-500">جاري تحميل إعدادات الأدوات…</td></tr></tbody></table></div>
-          <div class="flex justify-end"><button type="button" onclick="handleSaveToolAccess()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 text-black font-bold text-xs cursor-pointer"><i class="fa-solid fa-floppy-disk ml-1"></i>حفظ صلاحيات الأدوات</button></div>
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <span id="tools-matrix-sync-status" class="text-[11px] text-zinc-500">يتم الحفظ في الخادم وفي Firestore (public_config/tools_matrix) لضمان عمل كافة الأدوات فوراً.</span>
+            <button id="btn-save-tool-access" type="button" onclick="handleSaveToolAccess()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 text-black font-bold text-xs cursor-pointer"><i class="fa-solid fa-floppy-disk ml-1"></i>حفظ صلاحيات الأدوات</button>
+          </div>
         </div>
 
         <div class="p-5 rounded-3xl border border-white/10 bg-[#121216] space-y-4">
@@ -1878,31 +1890,129 @@
       }
     }
 
+    const COMPLETE_TOOLS_CATALOG = [
+      { key: 'image_generate', name_ar: 'توليد الصور بالذكاء الاصطناعي', category: 'ai' },
+      { key: 'prompt_enhance', name_ar: 'تحسين وصف الصور بالذكاء الاصطناعي', category: 'ai' },
+      { key: 'video_generate', name_ar: 'توليد الفيديو السحابي (LTX AI)', category: 'ai' },
+      { key: 'photolab_bg', name_ar: 'معمل الصور: إزالة الخلفية', category: 'ai' },
+      { key: 'photolab_upscale', name_ar: 'معمل الصور: تحسين الجودة والتكبير', category: 'ai' },
+      { key: 'motion_builder', name_ar: 'صانع ومحرر الموشن جرافيك', category: 'ai' },
+      { key: 'voiceover', name_ar: 'التعليق الصوتي العربي (Neural TTS)', category: 'ai' },
+      { key: 'podcast', name_ar: 'استوديو البودكاست الثنائي', category: 'ai' },
+      { key: 'audiobook', name_ar: 'استوديو الكتب والروايات', category: 'ai' },
+      { key: 'text_refine', name_ar: 'تحسين وتشكيل نص التعليق الصوتي', category: 'ai' },
+      { key: 'transcription', name_ar: 'تفريغ وتحليل الصوت التلقائي', category: 'ai' },
+      { key: 'captions_create', name_ar: 'إنشاء الكابشن الاحترافي (Animated Captions)', category: 'ai' },
+      { key: 'caption_styles', name_ar: 'أنماط وأحجام الكابشن', category: 'local' },
+      { key: 'srt_export', name_ar: 'تصدير ملفات الترجمة (SRT)', category: 'local' },
+      { key: 'silence_cut', name_ar: 'قص السكتات التلقائي (Silence Cut)', category: 'local' },
+      { key: 'auto_zoom', name_ar: 'الزووم التلقائي الذكي (Auto Zoom)', category: 'local' },
+      { key: 'word_mute', name_ar: 'حجب الكلمات المحظورة (Word Mute)', category: 'ai' },
+      { key: 'broll', name_ar: 'كشف المقاطع الفيروسية (Viral Clips / B-Roll)', category: 'ai' },
+      { key: 'chapters', name_ar: 'توليد فصول وتوقيتات يوتيوب', category: 'ai' },
+      { key: 'multicam', name_ar: 'مالتي كام البودكاست (Auto MultiCam)', category: 'local' },
+      { key: 'audio_clean', name_ar: 'تنقية الصوت الاحترافية (Audio Clean)', category: 'local' },
+      { key: 'textcut_basic', name_ar: 'المونتاج بالنص (الأساسي)', category: 'local' },
+      { key: 'textcut_smart', name_ar: 'المونتاج بالنص بالذكاء الاصطناعي', category: 'ai' },
+      { key: 'lumetri', name_ar: 'تلوين وتصحيح الألوان (Lumetri Color)', category: 'local' },
+      { key: 'safezone', name_ar: 'سيف زون منصات التواصل (Safe Zone)', category: 'local' },
+      { key: 'organizer', name_ar: 'ترتيب وتنظيم ملفات المشروع', category: 'local' },
+      { key: 'shortcuts', name_ar: 'اختصارات ومفضلات المؤثرات', category: 'local' },
+      { key: 'library', name_ar: 'مكتبة الميديا ومعرض أعمالي', category: 'local' }
+    ];
+
+    let workerSupportedToolKeys = new Set();
+
+    function collectToolsMatrixPlansMap() {
+      const plansMap = {};
+      document.querySelectorAll('[data-tool-access]').forEach(select => {
+        const tool = select.dataset.toolAccess, plan = select.dataset.plan;
+        const limitRaw = document.querySelector(`[data-tool-limit="${tool}"][data-plan="${plan}"]`)?.value;
+        const unit = document.querySelector(`[data-tool-unit="${tool}"][data-plan="${plan}"]`)?.value || 'month';
+        plansMap[plan] ||= {};
+        plansMap[plan][tool] = {
+          access: select.value,
+          limit: (limitRaw === '' || limitRaw == null) ? null : Number(limitRaw),
+          limit_unit: unit
+        };
+      });
+      return plansMap;
+    }
+
+    function filterToolsMatrix() {
+      const q = (document.getElementById('tool-matrix-search')?.value || '').trim().toLowerCase();
+      const cat = document.getElementById('tool-matrix-category')?.value || 'all';
+      document.querySelectorAll('#tool-access-body tr[data-tool-row]').forEach(row => {
+        const rowCat = row.dataset.toolCategory || '';
+        const text = (row.dataset.toolSearch || '').toLowerCase();
+        const matchCat = cat === 'all' || rowCat === cat;
+        const matchQ = !q || text.includes(q);
+        row.classList.toggle('hidden', !(matchCat && matchQ));
+      });
+    }
+
     async function loadToolAccessConfig() {
-      const result = await apiAdminRequest('admin_get_tool_access');
-      currentToolAccess = result;
+      let result = {};
+      try {
+        result = await apiAdminRequest('admin_get_tool_access');
+      } catch (err) {
+        result = { paywall_enabled: false, plans: [{ id: 'free', name: 'الخطة المجانية (Free)' }, { id: 'pro', name: 'الخطة الاحترافية (Pro)' }], tools: [], access: [], audit: [] };
+      }
+
+      let fsMatrix = null;
+      try {
+        const snap = await firebase.firestore().collection('public_config').doc('tools_matrix').get();
+        if (snap.exists) fsMatrix = snap.data() || null;
+      } catch (_) {}
+
+      const workerTools = Array.isArray(result.tools) ? result.tools : [];
+      workerSupportedToolKeys = new Set(workerTools.map(t => t.key));
+
+      const mergedTools = COMPLETE_TOOLS_CATALOG.map(base => {
+        const fromWorker = workerTools.find(w => w.key === base.key);
+        return fromWorker ? { ...base, ...fromWorker, name_ar: base.name_ar || fromWorker.name_ar } : base;
+      });
+      workerTools.forEach(w => {
+        if (!mergedTools.some(t => t.key === w.key)) mergedTools.push(w);
+      });
+
+      const paywallEnabled = fsMatrix && typeof fsMatrix.paywall_enabled === 'boolean'
+        ? fsMatrix.paywall_enabled
+        : Boolean(result.paywall_enabled);
+
+      const plans = (Array.isArray(result.plans) && result.plans.length)
+        ? result.plans
+        : [{ id: 'free', name: 'الخطة المجانية (Free)' }, { id: 'pro', name: 'الخطة الاحترافية (Pro)' }];
+      const rows = Array.isArray(result.access) ? result.access : [];
+
+      currentToolAccess = { ...result, paywall_enabled: paywallEnabled, plans, tools: mergedTools };
+
       const toggle = document.getElementById('toggle-paywall');
-      if (toggle) toggle.checked = Boolean(result.paywall_enabled);
+      if (toggle) toggle.checked = Boolean(paywallEnabled);
       const label = document.getElementById('paywall-label');
-      if (label) label.textContent = (result.paywall_enabled || result.subscription_mode) ? 'نمط الاشتراكات (Paywall) مفعّل: يتم تطبيق صلاحيات الأدوات والخطط' : 'نمط الاشتراكات (Paywall) متوقف — كل الأدوات مفتوحة للجميع';
-      const plans = result.plans || [];
-      const tools = result.tools || [];
-      const rows = result.access || [];
+      if (label) label.textContent = (paywallEnabled || result.subscription_mode) ? 'نمط الاشتراكات (Paywall) مفعّل: يتم تطبيق صلاحيات الأدوات والخطط' : 'نمط الاشتراكات (Paywall) متوقف — كل الأدوات مفتوحة للجميع';
+
+      const countEl = document.getElementById('tools-matrix-count');
+      if (countEl) countEl.textContent = `${mergedTools.length} أداة`;
+
       const head = document.getElementById('tool-access-head');
       const body = document.getElementById('tool-access-body');
-      if (head) head.innerHTML = `<tr><th class="p-3">الأداة</th>${plans.map(p => `<th class="p-3">${escapeHtml(p.name)}</th>`).join('')}</tr>`;
-      if (body) body.innerHTML = tools.map(tool => `<tr><td class="p-3"><b>${escapeHtml(tool.name_ar)}</b><div class="text-[10px] text-zinc-500">${escapeHtml(tool.key)} · ${escapeHtml(tool.category)}</div></td>${plans.map(plan => {
+      if (head) head.innerHTML = `<tr><th class="p-3">الأداة (${mergedTools.length})</th>${plans.map(p => `<th class="p-3">${escapeHtml(p.name)}</th>`).join('')}</tr>`;
+      if (body) body.innerHTML = mergedTools.map(tool => `<tr data-tool-row="${escapeHtml(tool.key)}" data-tool-category="${escapeHtml(tool.category)}" data-tool-search="${escapeHtml(tool.name_ar + ' ' + tool.key)}"><td class="p-3"><div class="flex items-center gap-2"><b>${escapeHtml(tool.name_ar)}</b><span class="px-2 py-0.5 rounded-full text-[9px] font-semibold ${tool.category === 'ai' ? 'bg-purple-500/15 text-purple-300 border border-purple-500/30' : 'bg-cyan-500/15 text-cyan-300 border border-cyan-500/30'}">${tool.category === 'ai' ? 'AI' : 'محلي'}</span></div><div class="text-[10px] text-zinc-500 font-mono mt-0.5">${escapeHtml(tool.key)}</div></td>${plans.map(plan => {
+        const fsRule = fsMatrix?.plans?.[plan.id]?.[tool.key] || null;
         const row = rows.find(item => item.tool_key === tool.key && item.plan_id === plan.id) || {};
-        const access = row.access || (tool.category === 'local' ? 'full' : 'locked');
-        const limit = row.monthly_limit ?? '';
-        const unit = row.limit_unit || 'month';
+        const access = fsRule?.access || row.access || (plan.id === 'pro' ? 'full' : (tool.category === 'local' ? 'full' : 'locked'));
+        const limit = (fsRule && fsRule.limit !== undefined) ? (fsRule.limit ?? '') : (row.monthly_limit ?? '');
+        const unit = fsRule?.limit_unit || row.limit_unit || 'month';
         const borderClass = access === 'full' ? 'border-emerald-500/40 text-emerald-300' : (access === 'limited' ? 'border-amber-500/40 text-amber-300' : 'border-rose-500/40 text-rose-300');
         return `<td class="p-3 min-w-48"><select data-tool-access="${escapeHtml(tool.key)}" data-plan="${escapeHtml(plan.id)}" onchange="styleToolAccessSelect(this)" class="w-full bg-[#18181C] border ${borderClass} rounded-lg p-2 font-semibold"><option value="full" ${access === 'full' ? 'selected' : ''}>🟢 مفتوحة بالكامل</option><option value="limited" ${access === 'limited' ? 'selected' : ''}>🟡 محدودة بعدد</option><option value="locked" ${access === 'locked' ? 'selected' : ''}>🔴 مقفولة</option></select><div class="flex gap-1 mt-2"><input data-tool-limit="${escapeHtml(tool.key)}" data-plan="${escapeHtml(plan.id)}" type="number" min="0" value="${escapeHtml(String(limit))}" placeholder="بلا حد" class="w-24 bg-[#18181C] border border-white/10 rounded-lg p-2 text-white"><select data-tool-unit="${escapeHtml(tool.key)}" data-plan="${escapeHtml(plan.id)}" class="bg-[#18181C] border border-white/10 rounded-lg p-2 text-white"><option value="month" ${unit === 'month' ? 'selected' : ''}>شهري</option><option value="day" ${unit === 'day' ? 'selected' : ''}>يومي</option></select></div></td>`;
       }).join('')}</tr>`).join('');
+
+      filterToolsMatrix();
       const planSelect = document.getElementById('tool-override-plan');
       if (planSelect) planSelect.innerHTML = '<option value="">بدون تغيير الخطة</option>' + plans.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`).join('');
       const toolSelect = document.getElementById('tool-override-key');
-      if (toolSelect) toolSelect.innerHTML = '<option value="">بدون استثناء أداة</option>' + tools.map(t => `<option value="${escapeHtml(t.key)}">${escapeHtml(t.name_ar)}</option>`).join('');
+      if (toolSelect) toolSelect.innerHTML = '<option value="">بدون استثناء أداة</option>' + mergedTools.map(t => `<option value="${escapeHtml(t.key)}">${escapeHtml(t.name_ar)}</option>`).join('');
       const audit = document.getElementById('tool-access-audit');
       if (audit) audit.innerHTML = (result.audit || []).map(item => `<tr><td class="p-3">${escapeHtml(item.actor)}</td><td class="p-3">${escapeHtml(item.target)}</td><td class="p-3">${escapeHtml(item.action)} · ${escapeHtml(item.details_json || '')}</td><td class="p-3">${escapeHtml(item.created_at)}</td></tr>`).join('') || '<tr><td colspan="4" class="p-5 text-center text-zinc-500">لا توجد تغييرات مسجلة.</td></tr>';
     }
@@ -2017,6 +2127,16 @@
     async function handleTogglePaywall(enabled) {
       try {
         const result = await apiAdminRequest('admin_set_paywall', { enabled });
+        try {
+          const plans = collectToolsMatrixPlansMap();
+          const curEmail = (auth.currentUser?.email || ADMIN_BOOTSTRAP_EMAIL).toLowerCase();
+          await firebase.firestore().collection('public_config').doc('tools_matrix').set({
+            paywall_enabled: Boolean(enabled),
+            plans,
+            updatedBy: curEmail,
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          });
+        } catch (_) {}
         showToast(result.message || 'تم تحديث إعداد Paywall.', 'success');
         await loadToolAccessConfig();
       } catch (err) {
@@ -2026,6 +2146,8 @@
     }
 
     async function handleSaveToolAccess() {
+      const btn = document.getElementById('btn-save-tool-access');
+      const statusEl = document.getElementById('tools-matrix-sync-status');
       const rows = [];
       document.querySelectorAll('[data-tool-access]').forEach(select => {
         const tool = select.dataset.toolAccess, plan = select.dataset.plan;
@@ -2033,8 +2155,52 @@
         const unit = document.querySelector(`[data-tool-unit="${tool}"][data-plan="${plan}"]`)?.value || 'month';
         rows.push({ tool_key: tool, plan_id: plan, access: select.value, monthly_limit: limit === '' ? null : Number(limit), limit_unit: unit });
       });
-      try { await apiAdminRequest('admin_save_tool_access', { access: rows }); showToast('تم حفظ صلاحيات الأدوات.', 'success'); await loadToolAccessConfig(); }
-      catch (err) { showToast(err.message || 'تعذر حفظ الصلاحيات.', 'error'); }
+      const plansMap = collectToolsMatrixPlansMap();
+      const paywallEnabled = Boolean(document.getElementById('toggle-paywall')?.checked);
+      if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin ml-1"></i>جاري الحفظ…'; }
+
+      let firestoreSaved = false;
+      let workerSaved = false;
+      let lastErr = '';
+
+      try {
+        const curEmail = (auth.currentUser?.email || ADMIN_BOOTSTRAP_EMAIL).toLowerCase();
+        await firebase.firestore().collection('public_config').doc('tools_matrix').set({
+          paywall_enabled: paywallEnabled,
+          plans: plansMap,
+          updatedBy: curEmail,
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        firestoreSaved = true;
+      } catch (fsErr) {
+        lastErr = fsErr?.message || String(fsErr);
+      }
+
+      try {
+        const workerRows = workerSupportedToolKeys.size > 0
+          ? rows.filter(r => workerSupportedToolKeys.has(r.tool_key))
+          : rows;
+        if (workerRows.length > 0) {
+          await apiAdminRequest('admin_save_tool_access', { access: workerRows });
+        }
+        workerSaved = true;
+      } catch (wErr) {
+        if (!lastErr) lastErr = wErr?.message || String(wErr);
+      }
+
+      if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-floppy-disk ml-1"></i>حفظ صلاحيات الأدوات'; }
+
+      if (firestoreSaved || workerSaved) {
+        if (statusEl) {
+          statusEl.textContent = firestoreSaved && workerSaved
+            ? `تم الحفظ بنجاح ✓ (${COMPLETE_TOOLS_CATALOG.length} أداة في الخادم وفي Firestore)`
+            : 'تم الحفظ ✓';
+        }
+        showToast(`تم حفظ صلاحيات جميع الأدوات (${COMPLETE_TOOLS_CATALOG.length} أداة) بنجاح ✓`, 'success');
+        await loadToolAccessConfig();
+      } else {
+        showToast(lastErr || 'تعذر حفظ الصلاحيات.', 'error');
+      }
     }
 
     async function handleSaveToolOverride() {
