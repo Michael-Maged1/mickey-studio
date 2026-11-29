@@ -1726,24 +1726,70 @@
     // ==============================================================
     // PARTNERS MANAGEMENT (SUPER ADMIN ONLY - Firestore admin_partners)
     // ==============================================================
+    const DEFAULT_PARTNER_EMAILS = [
+      { email: 'jonmaring012@gmail.com', name: 'شريك إداري (مضاف من الإدارة السابقة)' }
+    ];
+
+    function renderOwnerRowHtml() {
+      return `
+        <tr class="bg-amber-500/[0.04] hover:bg-amber-500/[0.07] transition">
+          <td class="p-3 font-bold text-amber-200"><i class="fa-solid fa-crown text-amber-400 ml-1.5"></i>المالك الأساسي</td>
+          <td class="p-3 font-mono text-amber-300 font-semibold" dir="ltr">${escapeHtml(ADMIN_BOOTSTRAP_EMAIL)}</td>
+          <td class="p-3"><span class="px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/40 text-amber-300 text-[10px] font-bold">Super Admin</span></td>
+          <td class="p-3"><span class="px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[10px] font-semibold">نشط دائماً</span></td>
+          <td class="p-3 text-zinc-500 font-mono text-[11px]">الأساسي</td>
+          <td class="p-3 text-center"><span class="text-[10px] text-amber-300/80 font-semibold"><i class="fa-solid fa-lock ml-1"></i>محمي (لا يمكن حذفه)</span></td>
+        </tr>`;
+    }
+
+    async function seedDefaultPartnersIfNeeded(existingEmails) {
+      if (currentAdminRole !== 'super_admin') return false;
+      if (localStorage.getItem('mickey_seeded_default_partners_v1') === '1') return false;
+      let seededAny = false;
+      for (const item of DEFAULT_PARTNER_EMAILS) {
+        const lower = item.email.toLowerCase();
+        if (existingEmails.has(lower)) continue;
+        try {
+          await firebase.firestore().collection('admin_partners').doc(lower).set({
+            email: lower,
+            name: item.name,
+            role: 'partner',
+            active: true,
+            addedBy: ADMIN_BOOTSTRAP_EMAIL,
+            createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          });
+          seededAny = true;
+        } catch (_) {}
+      }
+      localStorage.setItem('mickey_seeded_default_partners_v1', '1');
+      return seededAny;
+    }
+
     async function loadPartners() {
       if (currentAdminRole !== 'super_admin') return;
       const tbody = document.getElementById('partners-table-body');
       const statusEl = document.getElementById('partners-status-msg');
       if (!tbody) return;
-      tbody.innerHTML = '<tr><td colspan="6" class="p-6 text-center text-zinc-500"><i class="fa-solid fa-spinner fa-spin text-amber-400 ml-2"></i>جاري تحميل قائمة الشركاء…</td></tr>';
+      tbody.innerHTML = renderOwnerRowHtml() + '<tr><td colspan="6" class="p-5 text-center text-zinc-500"><i class="fa-solid fa-spinner fa-spin text-amber-400 ml-2"></i>جاري تحميل قائمة الشركاء…</td></tr>';
       try {
-        const snap = await firebase.firestore().collection('admin_partners').get();
+        let snap = await firebase.firestore().collection('admin_partners').get();
+        const existingEmails = new Set();
+        snap.forEach(doc => existingEmails.add(doc.id.toLowerCase()));
+        if (await seedDefaultPartnersIfNeeded(existingEmails)) {
+          snap = await firebase.firestore().collection('admin_partners').get();
+        }
         const list = [];
         snap.forEach(doc => list.push({ id: doc.id, ...doc.data() }));
         list.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+
         if (!list.length) {
-          tbody.innerHTML = '<tr><td colspan="6" class="p-6 text-center text-zinc-500">لا يوجد شركاء مضافون حالياً. أضف بريد شريكك بالأعلى لمنحه صلاحية إدارة الموقع والاشتراكات.</td></tr>';
-          if (statusEl) statusEl.textContent = 'أنت حالياً المسؤول الوحيد على المنصة.';
+          tbody.innerHTML = renderOwnerRowHtml() + '<tr><td colspan="6" class="p-5 text-center text-zinc-500">لا يوجد شركاء مضافون حالياً. يمكنك إضافة بريد شريك جديد من الأعلى.</td></tr>';
+          if (statusEl) statusEl.textContent = 'المالك الأساسي فقط — لا يوجد شركاء مضافون بعد.';
           return;
         }
-        if (statusEl) statusEl.textContent = `إجمالي الشركاء المسجلين: ${list.length}`;
-        tbody.innerHTML = list.map(p => {
+        if (statusEl) statusEl.textContent = `المالك الأساسي + ${list.length} شريك مسجّل`;
+        tbody.innerHTML = renderOwnerRowHtml() + list.map(p => {
           const isActive = p.active === true;
           let dateStr = '—';
           if (p.createdAt?.toDate) {
@@ -1765,7 +1811,7 @@
             </tr>`;
         }).join('');
       } catch (err) {
-        tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-rose-300">تعذر قراءة قائمة الشركاء: ${escapeHtml(err?.message || 'تأكد من نشر قواعد Firestore الجديدة')}</td></tr>`;
+        tbody.innerHTML = renderOwnerRowHtml() + `<tr><td colspan="6" class="p-5 text-center text-rose-300">تعذر قراءة قائمة الشركاء من Firestore: ${escapeHtml(err?.message || 'تأكد من نشر قواعد firestore.rules الجديدة في Firebase Console')}</td></tr>`;
       }
     }
 
