@@ -217,6 +217,11 @@
           <i class="fa-solid fa-chart-pie text-purple-400"></i>
           <span>الإحصائيات والصحة وسجل الرقابة</span>
         </button>
+
+        <button onclick="switchTab('partners')" id="tab-btn-partners" class="hidden px-4 py-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 hover:text-amber-200 font-bold text-xs transition flex items-center gap-2 cursor-pointer">
+          <i class="fa-solid fa-user-shield text-amber-400"></i>
+          <span>الشركاء والمشرفين (للمالك فقط)</span>
+        </button>
       </nav>
 
       <!-- ============================================================== -->
@@ -832,6 +837,82 @@
 
       </section>
 
+      <!-- ============================================================== -->
+      <!-- TAB 5: PARTNERS & SUB-ADMINS (SUPER ADMIN ONLY)                -->
+      <!-- ============================================================== -->
+      <section id="tab-content-partners" class="hidden space-y-6">
+        <div class="p-6 rounded-3xl border border-amber-500/30 bg-[#121216] space-y-4 shadow-xl">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/10 pb-4">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2.5">
+                <span class="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center text-base"><i class="fa-solid fa-crown"></i></span>
+                <h2 class="text-base font-bold text-white">إدارة الشركاء والمشرفين الفرعيين (صلاحية المالك الأساسي فقط)</h2>
+              </div>
+              <p class="text-xs text-zinc-400 leading-relaxed max-w-3xl">
+                حسابك <span class="text-amber-300 font-mono" dir="ltr">michaelmagednew@gmail.com</span> هو <b class="text-white">المالك الأساسي (Super Admin)</b> المحمي بالكامل. يمكنك إضافة شركاء بالبريد الإلكتروني للتحكم في الأسعار، طرق الدفع، الاشتراكات، المستخدمين، والأدوات — بينما <b class="text-rose-300">يُمنع على أي شريك</b> إضافة أو حذف شركاء أو المساس بحساب المالك.
+              </p>
+            </div>
+            <span class="px-3 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-[11px] font-bold shrink-0">
+              <i class="fa-solid fa-lock ml-1"></i> محمي بقواعد Firestore
+            </span>
+          </div>
+
+          <!-- Add Partner Form -->
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+            <div class="md:col-span-5">
+              <label for="partner-email" class="block text-xs text-zinc-300 font-semibold mb-1.5">البريد الإلكتروني للشريك (حساب Google)</label>
+              <input id="partner-email" type="email" dir="ltr" placeholder="partner@gmail.com" class="w-full bg-[#18181C] border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white font-mono">
+            </div>
+            <div class="md:col-span-4">
+              <label for="partner-name" class="block text-xs text-zinc-300 font-semibold mb-1.5">اسم الشريك أو ملاحظة (اختياري)</label>
+              <input id="partner-name" type="text" maxlength="120" placeholder="مثال: أحمد — إدارة الاشتراكات" class="w-full bg-[#18181C] border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white">
+            </div>
+            <div class="md:col-span-3">
+              <button id="btn-add-partner" type="button" onclick="handleAddPartner()" class="w-full px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 text-black font-bold text-xs hover:opacity-90 transition flex items-center justify-center gap-2 cursor-pointer">
+                <i class="fa-solid fa-user-plus"></i>
+                <span>إضافة شريك جديد</span>
+              </button>
+            </div>
+          </div>
+          <div id="partners-status-msg" class="text-[11px] text-zinc-400"></div>
+        </div>
+
+        <!-- Partners List Table -->
+        <div class="p-6 rounded-3xl border border-white/10 bg-[#121216] space-y-4 shadow-xl">
+          <div class="flex items-center justify-between pb-3 border-b border-white/5">
+            <div>
+              <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                <i class="fa-solid fa-users-gear text-cyan-400"></i>
+                <span>قائمة الشركاء المعتمدين</span>
+              </h3>
+              <p class="text-[11px] text-zinc-400 mt-0.5">يمكنك إيقاف أو حذف أي شريك في أي لحظة دون التأثير على بيانات الموقع.</p>
+            </div>
+            <button type="button" onclick="loadPartners()" class="px-3 py-1.5 rounded-xl border border-white/10 hover:border-white/20 bg-white/5 text-xs text-zinc-300 hover:text-white transition flex items-center gap-1.5 cursor-pointer">
+              <i class="fa-solid fa-rotate-right text-[10px]"></i>
+              <span>تحديث القائمة</span>
+            </button>
+          </div>
+
+          <div class="overflow-x-auto rounded-2xl border border-white/5">
+            <table class="w-full text-right text-xs">
+              <thead class="bg-white/[0.02] text-zinc-400 border-b border-white/5">
+                <tr>
+                  <th class="p-3">الشريك</th>
+                  <th class="p-3">البريد الإلكتروني</th>
+                  <th class="p-3">الصلاحية</th>
+                  <th class="p-3">الحالة</th>
+                  <th class="p-3">تاريخ الإضافة</th>
+                  <th class="p-3 text-center">إجراءات المالك</th>
+                </tr>
+              </thead>
+              <tbody id="partners-table-body" class="divide-y divide-white/5">
+                <tr><td colspan="6" class="p-6 text-center text-zinc-500">جاري تحميل قائمة الشركاء…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
     </div>
 
   </main>
@@ -1348,9 +1429,13 @@
       if (box) box.classList.add('hidden');
     }
 
-    function unlockAdminDashboard(user) {
+    let currentAdminRole = null; // 'super_admin' | 'partner'
+
+    function unlockAdminDashboard(user, role = 'partner') {
       if (isDashboardUnlocked) return;
       isDashboardUnlocked = true;
+      currentAdminRole = role;
+      window.currentAdminRole = role;
 
       const loadingState = document.getElementById('auth-loading-state');
       const authSection = document.getElementById('auth-section');
@@ -1363,7 +1448,18 @@
       document.getElementById('admin-user-badge')?.classList.remove('hidden');
       document.getElementById('admin-user-badge')?.classList.add('flex');
       document.getElementById('btn-admin-logout')?.classList.remove('hidden');
-      document.getElementById('admin-email-text').textContent = 'المشرف المعتمد (Admin)';
+      document.getElementById('admin-email-text').textContent = role === 'super_admin'
+        ? '👑 المالك الأساسي (Super Admin)'
+        : `🤝 شريك إداري (${user?.email || 'Partner'})`;
+
+      const partnersTabBtn = document.getElementById('tab-btn-partners');
+      const partnersTabContent = document.getElementById('tab-content-partners');
+      if (role === 'super_admin') {
+        partnersTabBtn?.classList.remove('hidden');
+      } else {
+        partnersTabBtn?.classList.add('hidden');
+        partnersTabContent?.classList.add('hidden');
+      }
       hideAuthError();
 
       // Load initial dashboard state asynchronously
@@ -1375,6 +1471,7 @@
       loadCoupons().catch(() => {});
       loadGeminiPool().catch(() => {});
       loadStats().catch(() => {});
+      if (role === 'super_admin') loadPartners().catch(() => {});
     }
 
     // Auth state observer: Reuses existing session & unlocks admin immediately
@@ -1387,6 +1484,7 @@
 
       if (!user) {
         isDashboardUnlocked = false;
+        currentAdminRole = null;
         if (loadingState) loadingState.classList.add('hidden');
         if (unauthorizedCard) unauthorizedCard.classList.add('hidden');
         if (formContainer) formContainer.classList.remove('hidden');
@@ -1394,38 +1492,45 @@
         if (dashboardSection) dashboardSection.classList.add('hidden');
         document.getElementById('admin-user-badge')?.classList.add('hidden');
         document.getElementById('btn-admin-logout')?.classList.add('hidden');
+        document.getElementById('tab-btn-partners')?.classList.add('hidden');
         return;
       }
 
       const email = (user.email || '').toLowerCase().trim();
-      const isKnownAdmin = email === ADMIN_BOOTSTRAP_EMAIL;
+      const isSuperAdmin = email === ADMIN_BOOTSTRAP_EMAIL;
 
-      // 1. If this is the known admin account, grant INSTANT access without waiting or failing
-      if (isKnownAdmin) {
-        unlockAdminDashboard(user);
+      // 1. Super Admin (Owner) gets instant full access including Partners management
+      if (isSuperAdmin) {
+        unlockAdminDashboard(user, 'super_admin');
         return;
       }
 
-      // 2. Otherwise check token custom claims (for any other promoted admins)
+      // 2. Check Partner Admin list in Firestore OR Firebase Admin Custom Claims
       if (loadingState) loadingState.classList.remove('hidden');
       if (formContainer) formContainer.classList.add('hidden');
       if (unauthorizedCard) unauthorizedCard.classList.add('hidden');
       hideAuthError();
 
       try {
+        let isPartnerDocActive = false;
+        try {
+          const snap = await firebase.firestore().collection('admin_partners').doc(email).get();
+          isPartnerDocActive = Boolean(snap.exists && snap.data()?.active === true);
+        } catch (_) {}
+
         const tokenResult = await user.getIdTokenResult(true);
         const hasAdminClaim = Boolean(tokenResult?.claims?.admin || tokenResult?.claims?.role === 'admin' || tokenResult?.claims?.isAdmin);
 
-        if (hasAdminClaim) {
-          unlockAdminDashboard(user);
+        if (isPartnerDocActive || hasAdminClaim) {
+          unlockAdminDashboard(user, 'partner');
         } else {
-          // NOT an admin: Keep session alive, NEVER call signOut()!
+          // NOT an admin or partner: Keep session alive, NEVER call signOut()!
           if (loadingState) loadingState.classList.add('hidden');
           if (authSection) authSection.classList.remove('hidden');
           if (dashboardSection) dashboardSection.classList.add('hidden');
           if (unauthorizedCard) unauthorizedCard.classList.remove('hidden');
           if (formContainer) formContainer.classList.remove('hidden');
-          showAuthError('حسابك الحالي غير مصرّح له بالإدارة. سجّل الدخول بحساب Google المعتمد للمشرف.');
+          showAuthError('حسابك الحالي غير مصرّح له بالإدارة. سجّل الدخول بحساب المالك أو بحساب شريك مضاف من المالك.');
         }
       } catch (err) {
         if (loadingState) loadingState.classList.add('hidden');
@@ -1485,22 +1590,144 @@
 
     // Tab Navigation
     function switchTab(tabId) {
-      const tabs = ['users', 'plans', 'tools', 'gemini', 'stats'];
+      if (tabId === 'partners' && currentAdminRole !== 'super_admin') {
+        showToast('إدارة الشركاء متاحة للمالك الأساسي فقط.', 'warning');
+        return;
+      }
+      const tabs = ['users', 'plans', 'tools', 'gemini', 'stats', 'partners'];
       tabs.forEach(t => {
         const content = document.getElementById(`tab-content-${t}`);
         const btn = document.getElementById(`tab-btn-${t}`);
         if (content && btn) {
           if (t === tabId) {
             content.classList.remove('hidden');
-            btn.className = 'px-4 py-2.5 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 font-bold text-xs transition flex items-center gap-2 cursor-pointer shadow-sm';
+            btn.className = t === 'partners'
+              ? 'px-4 py-2.5 rounded-xl bg-amber-500/20 border border-amber-400/50 text-amber-200 font-bold text-xs transition flex items-center gap-2 cursor-pointer shadow-sm'
+              : 'px-4 py-2.5 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 font-bold text-xs transition flex items-center gap-2 cursor-pointer shadow-sm';
           } else {
             content.classList.add('hidden');
-            btn.className = 'px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-zinc-400 hover:text-white font-medium text-xs transition flex items-center gap-2 cursor-pointer';
+            if (t === 'partners' && currentAdminRole !== 'super_admin') {
+              btn.classList.add('hidden');
+            } else {
+              btn.className = t === 'partners'
+                ? 'px-4 py-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 hover:text-amber-200 font-bold text-xs transition flex items-center gap-2 cursor-pointer'
+                : 'px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-zinc-400 hover:text-white font-medium text-xs transition flex items-center gap-2 cursor-pointer';
+            }
           }
         }
       });
       if (tabId === 'stats') loadAuditLogs();
       if (tabId === 'tools') loadToolAccessConfig().catch(() => {});
+      if (tabId === 'partners' && currentAdminRole === 'super_admin') loadPartners().catch(() => {});
+    }
+
+    // ==============================================================
+    // PARTNERS MANAGEMENT (SUPER ADMIN ONLY - Firestore admin_partners)
+    // ==============================================================
+    async function loadPartners() {
+      if (currentAdminRole !== 'super_admin') return;
+      const tbody = document.getElementById('partners-table-body');
+      const statusEl = document.getElementById('partners-status-msg');
+      if (!tbody) return;
+      tbody.innerHTML = '<tr><td colspan="6" class="p-6 text-center text-zinc-500"><i class="fa-solid fa-spinner fa-spin text-amber-400 ml-2"></i>جاري تحميل قائمة الشركاء…</td></tr>';
+      try {
+        const snap = await firebase.firestore().collection('admin_partners').get();
+        const list = [];
+        snap.forEach(doc => list.push({ id: doc.id, ...doc.data() }));
+        list.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+        if (!list.length) {
+          tbody.innerHTML = '<tr><td colspan="6" class="p-6 text-center text-zinc-500">لا يوجد شركاء مضافون حالياً. أضف بريد شريكك بالأعلى لمنحه صلاحية إدارة الموقع والاشتراكات.</td></tr>';
+          if (statusEl) statusEl.textContent = 'أنت حالياً المسؤول الوحيد على المنصة.';
+          return;
+        }
+        if (statusEl) statusEl.textContent = `إجمالي الشركاء المسجلين: ${list.length}`;
+        tbody.innerHTML = list.map(p => {
+          const isActive = p.active === true;
+          let dateStr = '—';
+          if (p.createdAt?.toDate) {
+            try { dateStr = p.createdAt.toDate().toLocaleDateString('ar-EG', { year: 'numeric', month: 'short', day: 'numeric' }); } catch (_) {}
+          }
+          return `
+            <tr class="hover:bg-white/[0.02] transition">
+              <td class="p-3 font-semibold text-white">${escapeHtml(p.name || 'شريك إداري')}</td>
+              <td class="p-3 font-mono text-cyan-300" dir="ltr">${escapeHtml(p.email || p.id)}</td>
+              <td class="p-3"><span class="px-2.5 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-[10px]">شريك (Partner)</span></td>
+              <td class="p-3">${isActive
+                ? '<span class="px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[10px] font-semibold">نشط</span>'
+                : '<span class="px-2 py-0.5 rounded-full bg-rose-500/10 border border-rose-500/30 text-rose-400 text-[10px] font-semibold">موقوف</span>'}</td>
+              <td class="p-3 text-zinc-400 font-mono text-[11px]">${dateStr}</td>
+              <td class="p-3 text-center whitespace-nowrap">
+                <button type="button" onclick="togglePartnerActive('${escapeHtml(p.id)}', ${!isActive})" class="px-2.5 py-1 rounded-lg border border-white/10 hover:border-white/25 bg-white/5 text-zinc-200 text-[10px] ml-1 cursor-pointer">${isActive ? 'إيقاف مؤقت' : 'إعادة تفعيل'}</button>
+                <button type="button" onclick="deletePartner('${escapeHtml(p.id)}')" class="px-2.5 py-1 rounded-lg border border-rose-500/30 bg-rose-950/20 hover:bg-rose-900/40 text-rose-300 text-[10px] cursor-pointer"><i class="fa-solid fa-trash ml-1"></i>حذف</button>
+              </td>
+            </tr>`;
+        }).join('');
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-rose-300">تعذر قراءة قائمة الشركاء: ${escapeHtml(err?.message || 'تأكد من نشر قواعد Firestore الجديدة')}</td></tr>`;
+      }
+    }
+
+    async function handleAddPartner() {
+      if (currentAdminRole !== 'super_admin') return showToast('هذه العملية للمالك الأساسي فقط.', 'error');
+      const emailInput = document.getElementById('partner-email');
+      const nameInput = document.getElementById('partner-name');
+      const email = (emailInput?.value || '').trim().toLowerCase();
+      const name = (nameInput?.value || '').trim().slice(0, 120);
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return showToast('يرجى إدخال بريد إلكتروني صحيح.', 'warning');
+      }
+      if (email === ADMIN_BOOTSTRAP_EMAIL) {
+        return showToast('هذا البريد هو المالك الأساسي بالفعل ولا يمكن إضافته كشريك.', 'warning');
+      }
+      const btn = document.getElementById('btn-add-partner');
+      if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري الإضافة…'; }
+      try {
+        await firebase.firestore().collection('admin_partners').doc(email).set({
+          email,
+          name: name || 'شريك إداري',
+          role: 'partner',
+          active: true,
+          addedBy: ADMIN_BOOTSTRAP_EMAIL,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        if (emailInput) emailInput.value = '';
+        if (nameInput) nameInput.value = '';
+        showToast(`تمت إضافة الشريك (${email}) بنجاح ✓`, 'success');
+        await loadPartners();
+      } catch (err) {
+        showToast(`تعذر إضافة الشريك: ${err?.message || err}`, 'error');
+      } finally {
+        if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-user-plus"></i><span>إضافة شريك جديد</span>'; }
+      }
+    }
+
+    async function togglePartnerActive(partnerEmail, nextActive) {
+      if (currentAdminRole !== 'super_admin') return showToast('هذه العملية للمالك الأساسي فقط.', 'error');
+      if (partnerEmail === ADMIN_BOOTSTRAP_EMAIL) return;
+      try {
+        await firebase.firestore().collection('admin_partners').doc(partnerEmail).update({
+          active: Boolean(nextActive),
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        showToast(nextActive ? 'تم تفعيل الشريك بنجاح.' : 'تم إيقاف صلاحية الشريك مؤقتاً.', 'success');
+        await loadPartners();
+      } catch (err) {
+        showToast(`تعذر تحديث حالة الشريك: ${err?.message || err}`, 'error');
+      }
+    }
+
+    async function deletePartner(partnerEmail) {
+      if (currentAdminRole !== 'super_admin') return showToast('هذه العملية للمالك الأساسي فقط.', 'error');
+      if (partnerEmail === ADMIN_BOOTSTRAP_EMAIL) return;
+      if (!confirm(`هل أنت متأكد من إزالة الشريك (${partnerEmail}) وسحب صلاحياته الإدارية نهائياً؟`)) return;
+      try {
+        await firebase.firestore().collection('admin_partners').doc(partnerEmail).delete();
+        showToast(`تمت إزالة الشريك (${partnerEmail}) بنجاح.`, 'success');
+        await loadPartners();
+      } catch (err) {
+        showToast(`تعذر حذف الشريك: ${err?.message || err}`, 'error');
+      }
     }
 
     async function loadToolAccessConfig() {
@@ -1746,6 +1973,8 @@
 
       tbody.innerHTML = users.map(user => {
         const isBanned = user.status === 'banned' || user.status === 'suspended';
+        const isOwnerRow = String(user.email || '').trim().toLowerCase() === ADMIN_BOOTSTRAP_EMAIL;
+        const protectedFromPartner = isOwnerRow && currentAdminRole !== 'super_admin';
         const planName = { free: 'مجانية', pro: 'احترافية (Pro)' }[user.plan] || user.plan;
         const planBadgeClass = user.plan === 'pro'
           ? 'bg-cyan-500/10 border-cyan-500/30 text-cyan-300'
@@ -1816,7 +2045,9 @@
             </td>
 
             <td class="py-3 px-4 text-center">
-              <div class="flex items-center justify-center gap-1.5">
+              ${protectedFromPartner
+                ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-300 text-[10px] font-bold"><i class="fa-solid fa-crown"></i> المالك الأساسي (محمي)</span>`
+                : `<div class="flex items-center justify-center gap-1.5">
                 ${isBanned
                   ? `<button onclick="openBanModal('${user.uid}', '${escapeHtml(user.email)}', 'unban')" class="px-2.5 py-1 rounded-lg border border-emerald-500/30 bg-emerald-950/20 text-emerald-300 hover:bg-emerald-900/40 text-[10px] transition" title="إلغاء الحظر وتنشيط الحساب">
                        <i class="fa-solid fa-unlock"></i> تفعيل
@@ -1852,7 +2083,7 @@
                 <button onclick="handleDeleteUser('${user.uid}')" class="px-2 py-1 rounded-lg border border-white/10 hover:border-red-500/30 text-zinc-400 hover:text-red-400 text-[10px] transition" title="حذف الحساب نهائياً">
                   <i class="fa-solid fa-trash-can"></i>
                 </button>
-              </div>
+              </div>`}
             </td>
           </tr>
         `;
@@ -2171,7 +2402,15 @@
       modal.classList.add('flex');
     }
 
+    function isTargetSuperAdminUid(uid) {
+      const target = (allUsers || []).find(u => u.uid === uid);
+      return Boolean(target && String(target.email || '').trim().toLowerCase() === ADMIN_BOOTSTRAP_EMAIL);
+    }
+
     async function handleRevokeDevices(uid) {
+      if (currentAdminRole !== 'super_admin' && isTargetSuperAdminUid(uid)) {
+        return showToast('لا يمكن تعديل أو فصل أجهزة المالك الأساسي.', 'error');
+      }
       if (!confirm('هل أنت متأكد من إلغاء اقتران كافة أجهزة Premiere Pro لهذا الحساب؟ سيُطلب من الإضافة إعادة تسجيل الدخول.')) return;
       try {
         await apiAdminRequest('admin_revoke_user_devices', { target_uid: uid });
@@ -2191,6 +2430,9 @@
     }
 
     async function handleDeleteUser(uid) {
+      if (currentAdminRole !== 'super_admin' && isTargetSuperAdminUid(uid)) {
+        return showToast('لا يمكن حذف حساب المالك الأساسي.', 'error');
+      }
       if (!confirm('تحذير: هل أنت متأكد من حذف هذا الحساب نهائياً من النظام؟ لا يمكن التراجع عن هذا الإجراء.')) return;
       try {
         await apiAdminRequest('admin_delete_user', { target_uid: uid });

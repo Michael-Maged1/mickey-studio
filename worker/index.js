@@ -159,18 +159,37 @@ async function firebaseLookup(token, env) {
   if (user.disabled) fail(403, 'هذا الحساب موقوف من إدارة Mickey Studio.');
   return user;
 }
+async function isPartnerAdminEmail(email, token) {
+  const lower = String(email || '').trim().toLowerCase();
+  if (!lower) return false;
+  try {
+    const res = await fetch(`https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT}/databases/(default)/documents/admin_partners/${encodeURIComponent(lower)}`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    if (!res.ok) return false;
+    const data = await readJson(res);
+    return data?.fields?.active?.booleanValue === true;
+  } catch (_) {
+    return false;
+  }
+}
+
 async function authenticate(ctx, adminOnly = false) {
   const token = bearer(ctx.request) || String(ctx.body.idToken || '');
   const user = await firebaseLookup(token, ctx.env);
-  const isAdmin = String(user.email || '').toLowerCase() === (ctx.env.ADMIN_EMAIL || ADMIN_EMAIL).toLowerCase();
-  if (adminOnly && !isAdmin) fail(403, 'هذه العملية متاحة لمسؤول الموقع فقط.');
+  const userEmail = String(user.email || '').trim().toLowerCase();
+  const superAdminEmail = String(ctx.env.ADMIN_EMAIL || ADMIN_EMAIL).trim().toLowerCase();
+  const isSuperAdmin = userEmail === superAdminEmail;
+  const isPartner = !isSuperAdmin && await isPartnerAdminEmail(userEmail, token);
+  const isAdmin = isSuperAdmin || isPartner;
+  if (adminOnly && !isAdmin) fail(403, 'هذه العملية متاحة لمسؤول الموقع أو الشركاء المعتمدين فقط.');
   const doc = await fetch(`https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT}/databases/(default)/documents/users/${encodeURIComponent(user.localId)}`, { headers: { Authorization: `Bearer ${token}` } });
   const profile = await readJson(doc);
   if (!doc.ok) fail(403, 'تعذر التحقق من ملف الحساب. تأكد من نشر قواعد Firestore ثم أعد تسجيل الدخول.');
   const status = profile.fields?.status?.stringValue || 'active';
   if (status !== 'active') fail(403, 'هذا الحساب موقوف من إدارة Mickey Studio.');
   return {
-    uid: user.localId, email: user.email || '', isAdmin, status, token,
+    uid: user.localId, email: user.email || '', isSuperAdmin, isPartner, isAdmin, status, token,
     geminiApiKey: profile.fields?.geminiApiKey?.stringValue || '',
     geminiProviderKeysJson: profile.fields?.geminiProviderKeysJson?.stringValue || ''
   };
