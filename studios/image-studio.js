@@ -10,7 +10,13 @@
     const SFX = window.MickeyStudio.SFX;
     if (STATE?.image) STATE.image.model = modelName;
     const tag = document.getElementById('current-model-tag');
-    if (tag) tag.textContent = modelName.toUpperCase();
+    const labels = {
+      'cloudflare-flux': 'LEONARDO + FLUX.2 HD',
+      'nano-banana': 'GEMINI 2.5 IMAGE',
+      'flux': 'FLUX.1 PHOTOREALISTIC',
+      'zimage-hf': 'Z-IMAGE-TURBO'
+    };
+    if (tag) tag.textContent = labels[modelName] || String(modelName || '').toUpperCase();
     if (SFX?.playClick) SFX.playClick();
   }
 
@@ -139,9 +145,39 @@
         await window.MickeyJobQueue.updateJob(activeJob.id, { progress: 55, progressText: 'الاتصال بمحرك التوليد عالي الدقة...' });
       }
 
-      // Route 1: Gemini Nano Banana 2.1
+      // Route 1: Cloudflare AI HD (Leonardo Lucid Origin + FLUX.2)
+      if (STATE.image.model === 'cloudflare-flux' && window.MickeyStudio.gatewayFetch) {
+        if (statusPill) statusPill.textContent = 'جاري التوليد بجودة سينمائية عبر Leonardo Lucid Origin + FLUX.2...';
+        const aspectRatioStr = STATE.image.width > STATE.image.height ? '16:9' : STATE.image.height > STATE.image.width ? '9:16' : '1:1';
+        const res = await window.MickeyStudio.gatewayFetch('generate_image', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ prompt: finalPrompt, aspectRatio: aspectRatioStr, provider: 'cloudflare-flux' })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (data?.quota?.tool && window.MickeyStudio.updateQuotaBadge) window.MickeyStudio.updateQuotaBadge(data.quota.tool, data.quota.remaining, data.quota.limit);
+        if (!res.ok || !data.success || !data.image_base64) throw new Error(data.error || 'تعذر التوليد عبر Leonardo Lucid Origin + FLUX.2.');
+
+        const b64 = data.image_base64;
+        const mime = data.mime_type || 'image/jpeg';
+        const blob = window.MickeyStudio.base64ToBlob ? window.MickeyStudio.base64ToBlob(b64, mime) : null;
+        const dataUrl = `data:${mime};base64,${b64}`;
+        STATE.image.lastGeneratedBlob = blob;
+        STATE.image.lastGeneratedUrl = dataUrl;
+
+        const usedLabel = data.provider || 'Leonardo Lucid Origin + FLUX.2';
+        renderSingleResult(dataUrl, prompt, resultGrid, laserScanner, actionsBar, statusPill, usedLabel);
+        if (activeJob && window.MickeyJobQueue) {
+          await window.MickeyJobQueue.updateJob(activeJob.id, { status: 'completed', progress: 100, progressText: 'تم التوليد بنجاح', resultUrl: dataUrl });
+        }
+        if (SFX?.playSuccess) SFX.playSuccess();
+        if (showToast) showToast(`تم توليد الصورة بنجاح (${usedLabel})!`, 'success');
+        return;
+      }
+
+      // Route 2: Gemini 2.5 Flash Image (with automatic Cloudflare HD fallback)
       if (STATE.image.model === 'nano-banana' && window.MickeyStudio.gatewayFetch) {
-        if (statusPill) statusPill.textContent = 'جاري التوليد عبر Google Nano Banana 2.1 (2K)...';
+        if (statusPill) statusPill.textContent = 'جاري التوليد عبر Gemini 2.5 Flash Image...';
         const aspectRatioStr = STATE.image.width > STATE.image.height ? '16:9' : STATE.image.height > STATE.image.width ? '9:16' : '1:1';
         const res = await window.MickeyStudio.gatewayFetch('generate_image', {
           method: 'POST',
@@ -151,7 +187,7 @@
         const data = await res.json().catch(() => ({}));
         if (data?.quota?.tool && window.MickeyStudio.updateQuotaBadge) window.MickeyStudio.updateQuotaBadge(data.quota.tool, data.quota.remaining, data.quota.limit);
         if (res.status === 429 && window.MickeyStudio.updateQuotaBadge) window.MickeyStudio.updateQuotaBadge('images', 0);
-        if (!res.ok || !data.success || !data.image_base64) throw new Error(data.error || 'تعذر التوليد عبر Google Nano Banana 2.1.');
+        if (!res.ok || !data.success || !data.image_base64) throw new Error(data.error || 'تعذر التوليد عبر Gemini 2.5 Flash Image.');
         
         const b64 = data.image_base64;
         const mime = data.mime_type || 'image/jpeg';
@@ -160,12 +196,13 @@
         STATE.image.lastGeneratedBlob = blob;
         STATE.image.lastGeneratedUrl = dataUrl;
 
-        renderSingleResult(dataUrl, prompt, resultGrid, laserScanner, actionsBar, statusPill, 'Google Nano Banana 2.1');
+        const usedLabel = data.provider || 'Gemini 2.5 Flash Image';
+        renderSingleResult(dataUrl, prompt, resultGrid, laserScanner, actionsBar, statusPill, usedLabel);
         if (activeJob && window.MickeyJobQueue) {
           await window.MickeyJobQueue.updateJob(activeJob.id, { status: 'completed', progress: 100, progressText: 'تم التوليد بنجاح', resultUrl: dataUrl });
         }
         if (SFX?.playSuccess) SFX.playSuccess();
-        if (showToast) showToast('تم توليد الصورة عبر Google Nano Banana بنجاح!', 'success');
+        if (showToast) showToast(`تم توليد الصورة بنجاح (${usedLabel})!`, 'success');
         return;
       }
 
