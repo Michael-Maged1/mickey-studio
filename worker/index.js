@@ -33,6 +33,7 @@ export default {
         case 'enhance_prompt': return await enhancePrompt(context);
         case 'refine_voiceover': return await refineVoiceover(context);
         case 'transcribe_audio': return await transcribeAudio(context);
+        case 'proofread_captions': return await proofreadCaptions(context);
         case 'analyze_video_silence': return await analyzeVideoSilence(context);
         case 'detect_viral_clips': return await detectViralClips(context);
         case 'generate_chapters': return await generateChapters(context);
@@ -498,31 +499,347 @@ async function detectCensorWords(ctx) {
   const matches = Array.isArray(parsed?.matches) ? parsed.matches.filter(m => Number.isFinite(Number(m.start)) && Number(m.end) > Number(m.start) && String(m.word || '').trim()) : [];
   return json({ success: true, matches, count: matches.length }, 200, ctx.headers);
 }
+function buildWhisperContext(rawLanguage, rawDialect, rawKeywords) {
+  const langInput = String(rawLanguage || 'auto').trim().toLowerCase();
+  const dialectInput = String(rawDialect || 'auto').trim();
+  const dialectLower = dialectInput.toLowerCase();
+  const keywords = String(rawKeywords || '').trim().slice(0, 240);
+
+  let mode = 'auto';
+  if (langInput === 'en' || langInput === 'english') mode = 'en';
+  else if (langInput === 'ar' || langInput.startsWith('ar-') || langInput === 'arabic') mode = 'ar';
+  else if (dialectLower.startsWith('ar-') && langInput !== 'auto') mode = 'ar';
+
+  const effectiveDialect = dialectLower.startsWith('ar-')
+    ? dialectInput
+    : (langInput.startsWith('ar-') ? rawLanguage : 'auto');
+
+  const dialectAnchors = {
+    'ar-sa': 'السلام عليكم يا هلا والله، وش الأخبار، أبشر، تمام كذا، يعني إيش، الحين، ما شاء الله، يعطيك العافية.',
+    'ar-kw': 'هلا والله، شلونك، شنو، چذي، وايد، صج، الحين، ماكو، زين، يعطيكم العافية.',
+    'ar-ae': 'هلا والله، شلونكم، وش، وايد، تمام، الحين، أبشر، زين، ما شاء الله.',
+    'ar-eg': 'إزيكم يا جماعة، النهارده، علشان، كده، دلوقتي، يعني، بصراحة، الموضوع سهل جداً.',
+    'ar-lev': 'مرحبا كيفكم، شو الأخبار، هلق، كتير، منيح، بدنا، يعني، عنجد.',
+    'ar-iq': 'هلا بيكم، شلونكم، شنو، هسه، كلش، زين، چا، ماكو شي.',
+    'ar-mag': 'السلام عليكم، لاباس، بزاف، دابا، واش، مزيان، كيفاش.',
+    'ar-msa': 'مرحباً بكم في هذا الفيديو، سنتحدث اليوم بوضوح ودقة عن أهم التفاصيل.'
+  };
+
+  let whisperLanguage = undefined;
+  let initialPrompt = '';
+
+  if (mode === 'en') {
+    whisperLanguage = 'en';
+    initialPrompt = 'Welcome to this video. Speak clearly in natural English with accurate spelling and punctuation.';
+  } else if (mode === 'ar') {
+    whisperLanguage = 'ar';
+    initialPrompt = dialectAnchors[effectiveDialect.toLowerCase()] || 'السلام عليكم، مرحباً بكم في هذا الفيديو، الكلام باللغة العربية مع تعريب المصطلحات بوضوح.';
+  } else {
+    // Auto mode: omit language so Whisper handles English, Arabic, and Arabic+English code-switching naturally
+    whisperLanguage = undefined;
+    const anchor = dialectAnchors[effectiveDialect.toLowerCase()] || 'السلام عليكم، في هذا الفيديو سنتحدث بشكل طبيعي.';
+    initialPrompt = `${anchor} YouTube, Adobe Premiere Pro, AI, Marketing, Subscribe, Video Editing.`;
+  }
+
+  if (keywords) {
+    initialPrompt = `${initialPrompt} ${keywords}`.trim();
+  }
+
+  return { mode, effectiveDialect, whisperLanguage, initialPrompt: initialPrompt.slice(0, 600), keywords };
+}
+
+function base64ToUint8Array(base64) {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+
+function normalizeWhisperWordsFromResult(res) {
+  if (!res || typeof res !== 'object') return { words: [], segments: [] };
+  const rawWords = Array.isArray(res.words) ? res.words : [];
+  const rawSegments = Array.isArray(res.segments) ? res.segments : [];
+  const words = [];
+
+  if (rawWords.length) {
+    for (const w of rawWords) {
+      const text = String(w?.word ?? w?.text ?? '').trim();
+      const start = Number(w?.start);
+      const end = Number(w?.end);
+      if (text && Number.isFinite(start)) {
+        words.push({
+          word: text,
+          text,
+          start: Number(start.toFixed(3)),
+          end: Number((Number.isFinite(end) && end > start ? end : start + 0.2).toFixed(3)),
+          confidence: Number.isFinite(Number(w?.confidence)) ? Number(w.confidence) : 0.94
+        });
+      }
+    }
+  } else if (rawSegments.length) {
+    for (const seg of rawSegments) {
+      if (Array.isArray(seg?.words) && seg.words.length) {
+        for (const w of seg.words) {
+          const text = String(w?.word ?? w?.text ?? '').trim();
+          const start = Number(w?.start);
+          const end = Number(w?.end);
+          if (text && Number.isFinite(start)) {
+            words.push({
+              word: text,
+              text,
+              start: Number(start.toFixed(3)),
+              end: Number((Number.isFinite(end) && end > start ? end : start + 0.2).toFixed(3)),
+              confidence: 0.92
+            });
+          }
+        }
+      }
+    }
+  }
+
+  return { words, segments: rawSegments };
+}
+
 async function transcribeAudio(ctx) {
   const audio = String(ctx.body.audio_base64 || '').replace(/^data:[^,]+,/, '');
   if (!audio) return json({ success: false, error: 'ملف الصوت غير موجود.' }, 400, ctx.headers);
   if (audio.length > 18_000_000) return json({ success: false, error: 'حجم ملف الصوت أكبر من الحد المسموح.' }, 413, ctx.headers);
-  const mimeType = String(ctx.body.mime_type || 'audio/webm').split(';')[0];
+  const mimeType = String(ctx.body.mime_type || 'audio/wav').split(';')[0];
   const startSeconds = Number(ctx.body.start_seconds);
   const endSeconds = Number(ctx.body.end_seconds);
+  const forceCloudflare = String(ctx.body.force_provider || ctx.body.provider || '').toLowerCase() === 'cloudflare_whisper';
+  const wctx = buildWhisperContext(ctx.body.language || ctx.body.dialect, ctx.body.dialect, ctx.body.keywords);
+
+  // 1. Priority FREE Tier (if GROQ_API_KEY is configured): Groq whisper-large-v3-turbo (8h/day free + true word timestamps)
+  if (!forceCloudflare && ctx.env.GROQ_API_KEY) {
+    try {
+      const bytes = base64ToUint8Array(audio);
+      const ext = mimeType.includes('mp3') || mimeType.includes('mpeg') ? 'mp3' : (mimeType.includes('m4a') || mimeType.includes('mp4') ? 'm4a' : (mimeType.includes('ogg') ? 'ogg' : 'wav'));
+      const form = new FormData();
+      form.append('file', new Blob([bytes], { type: mimeType }), `audio.${ext}`);
+      form.append('model', 'whisper-large-v3-turbo');
+      form.append('response_format', 'verbose_json');
+      form.append('timestamp_granularities[]', 'word');
+      form.append('timestamp_granularities[]', 'segment');
+      form.append('temperature', '0');
+      if (wctx.whisperLanguage) form.append('language', wctx.whisperLanguage);
+      if (wctx.initialPrompt) form.append('prompt', wctx.initialPrompt);
+
+      const gRes = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${ctx.env.GROQ_API_KEY}` },
+        body: form
+      });
+      if (gRes.ok) {
+        const gData = await readJson(gRes);
+        const transcript = String(gData?.text || '').trim();
+        const { words, segments } = normalizeWhisperWordsFromResult(gData);
+        if (transcript || words.length) {
+          return json({
+            success: true,
+            data: {
+              transcript,
+              text: transcript,
+              words,
+              segments,
+              language: gData?.language || wctx.whisperLanguage || 'auto',
+              dialect: wctx.effectiveDialect,
+              words_count: words.length || transcript.split(/\s+/).filter(Boolean).length
+            },
+            words,
+            segments,
+            provider: 'groq-whisper-large-v3-turbo'
+          }, 200, ctx.headers);
+        }
+      }
+    } catch (_) {}
+  }
+
+  // 2. Built-in 100% FREE Cloudflare Workers AI: @cf/openai/whisper-large-v3-turbo
+  if (ctx.env.AI && typeof ctx.env.AI.run === 'function') {
+    try {
+      const cfPayload = {
+        audio,
+        task: 'transcribe',
+        vad_filter: true
+      };
+      if (wctx.whisperLanguage) cfPayload.language = wctx.whisperLanguage;
+      if (wctx.initialPrompt) cfPayload.initial_prompt = wctx.initialPrompt;
+
+      const cfRes = await ctx.env.AI.run('@cf/openai/whisper-large-v3-turbo', cfPayload);
+      const transcript = String(cfRes?.text || '').trim();
+      const { words, segments } = normalizeWhisperWordsFromResult(cfRes);
+      if (transcript || words.length || segments.length) {
+        return json({
+          success: true,
+          data: {
+            transcript,
+            text: transcript,
+            words,
+            segments,
+            language: cfRes?.transcription_info?.language || wctx.whisperLanguage || 'auto',
+            dialect: wctx.effectiveDialect,
+            words_count: words.length || transcript.split(/\s+/).filter(Boolean).length
+          },
+          words,
+          segments,
+          provider: 'cloudflare-whisper-large-v3-turbo'
+        }, 200, ctx.headers);
+      }
+    } catch (_) {}
+
+    // Fallback to classic Cloudflare Whisper if large-v3-turbo fails
+    try {
+      const bytes = base64ToUint8Array(audio);
+      const cfLegacy = await ctx.env.AI.run('@cf/openai/whisper', { audio: Array.from(bytes) });
+      const transcript = String(cfLegacy?.text || '').trim();
+      const { words, segments } = normalizeWhisperWordsFromResult(cfLegacy);
+      if (transcript || words.length) {
+        return json({
+          success: true,
+          data: {
+            transcript,
+            text: transcript,
+            words,
+            segments,
+            language: wctx.whisperLanguage || 'auto',
+            dialect: wctx.effectiveDialect,
+            words_count: words.length || transcript.split(/\s+/).filter(Boolean).length
+          },
+          words,
+          segments,
+          provider: 'cloudflare-whisper'
+        }, 200, ctx.headers);
+      }
+    } catch (_) {}
+  }
+
+  // 3. Final Fallback: Gemini (language-aware prompt, never forces Arabic for en/auto)
   const rangeInstruction = Number.isFinite(startSeconds) && startSeconds >= 0 && Number.isFinite(endSeconds) && endSeconds > startSeconds
     ? ` فرّغ الكلام الواقع فقط بين ${startSeconds.toFixed(2)} و${endSeconds.toFixed(2)} ثانية من بداية الملف، وتجاهل ما قبل هذا النطاق وما بعده. اجعل توقيتات SRT نسبية إلى بداية هذا النطاق.`
     : '';
-  const prompt = `حلل الصوت المرفق، سواء أُرسل كملف صوتي أو كفيديو يحتوي على صوت، وفرّغ الكلام العربي بدقة باللهجة ${ctx.body.dialect || 'المسموعة'}، مع علامات الترقيم.${rangeInstruction} أخرج JSON صالحاً فقط بهذه الحقول: {"transcript":"النص الكامل","srt":"ترجمة SRT بتوقيتات تقديرية","dialect":"اللهجة المكتشفة","tone":"النبرة","summary":"ملخص قصير","key_points":[],"words_count":0,"estimated_speed":"معتدلة"}. لا تضف كلمات غير موجودة في التسجيل.`;
+  const langRule = wctx.mode === 'en'
+    ? 'Transcribe the spoken English accurately in English with proper spelling and punctuation. Do NOT translate to Arabic.'
+    : wctx.mode === 'ar'
+      ? `فرّغ الكلام بدقة باللغة العربية (${wctx.effectiveDialect !== 'auto' ? wctx.effectiveDialect : 'بنفس اللهجة المسموعة'})، وإذا وردت كلمات إنجليزية فاكتبها معرّبة بحروف عربية طبيعية بدون حذفها.`
+      : `فرّغ الكلام بدقة تماماً كما يُنطق: اكتب الكلام العربي بالعربية (${wctx.effectiveDialect !== 'auto' ? wctx.effectiveDialect : 'بنفس اللهجة المسموعة'}) واكتب الكلمات أو المصطلحات الإنجليزية بالإنجليزية بحروف لاتينية صحيحة دون تعريبها أو حذفها.`;
+  const kwNote = wctx.keywords ? ` كلمات ومصطلحات مرجعية في الفيديو: ${wctx.keywords}.` : '';
+  const prompt = `${langRule}${kwNote}${rangeInstruction} أخرج JSON صالحاً فقط بهذه الحقول: {"transcript":"النص الكامل","srt":"ترجمة SRT بتوقيتات تقديرية","dialect":"اللهجة المكتشفة","tone":"النبرة","summary":"ملخص قصير","key_points":[],"words_count":0,"estimated_speed":"معتدلة"}. لا تضف كلمات غير موجودة في التسجيل.`;
+
   for (const key of await keysForRequest(ctx)) {
-    for (const model of ['gemini-3.8-flash', 'gemini-3.6-flash']) {
-      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ role: 'user', parts: [{ inlineData: { mimeType, data: audio } }, { text: prompt }] }], generationConfig: { temperature: 0.2, responseMimeType: 'application/json', maxOutputTokens: 8192 } })
-      });
-      const data = await readJson(response); const text = data.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim();
-      if (response.ok && text) {
-        let parsed; try { parsed = JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch { parsed = { transcript: text }; }
-        const transcript = parsed.transcript || text;
-        return json({ success: true, data: { transcript, text: transcript, srt: parsed.srt || '', dialect: parsed.dialect || ctx.body.dialect || '', tone: parsed.tone || '', summary: parsed.summary || transcript.slice(0, 180), key_points: parsed.key_points || [], words_count: parsed.words_count || transcript.trim().split(/\s+/).filter(Boolean).length, estimated_speed: parsed.estimated_speed || '' }, provider: model }, 200, ctx.headers);
-      }
+    for (const model of ['gemini-2.0-flash', 'gemini-1.5-flash']) {
+      try {
+        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ role: 'user', parts: [{ inlineData: { mimeType, data: audio } }, { text: prompt }] }], generationConfig: { temperature: 0.2, responseMimeType: 'application/json', maxOutputTokens: 8192 } })
+        });
+        const data = await readJson(response); const text = data.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim();
+        if (response.ok && text) {
+          let parsed; try { parsed = JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch { parsed = { transcript: text }; }
+          const transcript = parsed.transcript || text;
+          return json({ success: true, data: { transcript, text: transcript, srt: parsed.srt || '', dialect: parsed.dialect || wctx.effectiveDialect || '', tone: parsed.tone || '', summary: parsed.summary || transcript.slice(0, 180), key_points: parsed.key_points || [], words_count: parsed.words_count || transcript.trim().split(/\s+/).filter(Boolean).length, estimated_speed: parsed.estimated_speed || '' }, provider: model }, 200, ctx.headers);
+        }
+      } catch (_) {}
     }
   }
-  return json({ success: false, error: 'تعذر تفريغ الصوت. تحقق من مفتاح Gemini API في Cloudflare.' }, 502, ctx.headers);
+  return json({ success: false, error: 'تعذر تفريغ الصوت حالياً. حاول مجدداً بعد لحظات.' }, 502, ctx.headers);
+}
+
+async function proofreadCaptions(ctx) {
+  const rawWords = Array.isArray(ctx.body.words) ? ctx.body.words : [];
+  if (!rawWords.length) return json({ success: true, fixes: [], provider: 'none' }, 200, ctx.headers);
+  const words = rawWords.slice(0, 220).map(w => String(typeof w === 'string' ? w : (w?.text ?? w?.word ?? '')).trim());
+  const wctx = buildWhisperContext(ctx.body.language || 'auto', ctx.body.dialect || 'auto', ctx.body.keywords || '');
+
+  const dialectNames = {
+    'ar-sa': 'اللهجة السعودية (مثل: وش، الحين، أبشر، كذا، إيش، يعطيك العافية)',
+    'ar-kw': 'اللهجة الكويتية (مثل: شلونك، شنو، چذي، وايد، صج، الحين، ماكو، زين)',
+    'ar-ae': 'اللهجة الخليجية (مثل: شلونكم، وش، وايد، الحين، أبشر، زين)',
+    'ar-eg': 'اللهجة المصرية (مثل: إزيكم، النهارده، علشان، كده، دلوقتي، بصراحة)',
+    'ar-lev': 'اللهجة الشامية (مثل: شو، هلق، كتير، منيح، بدنا، عنجد)',
+    'ar-iq': 'اللهجة العراقية (مثل: شلونكم، شنو، هسه، كلش، زين، ماكو)',
+    'ar-mag': 'اللهجة المغاربية (مثل: لاباس، بزاف، دابا، واش، مزيان)',
+    'ar-msa': 'العربية الفصحى السليمة'
+  };
+  const dialectDesc = dialectNames[wctx.effectiveDialect.toLowerCase()] || 'اللهجة العربية المسموعة دون تحويلها للفصحى';
+
+  let modeInstructions = '';
+  if (wctx.mode === 'en') {
+    modeInstructions = 'Language mode: ENGLISH ONLY. Fix English ASR spelling/casing mistakes and convert any mis-transcribed Arabic tokens into their intended English words. Do NOT translate or invent words.';
+  } else if (wctx.mode === 'ar') {
+    modeInstructions = `Language mode: ARABIC ONLY (with Arabization of English words). Preserve ${dialectDesc}. Fix ASR spelling errors in dialect words. IMPORTANT: If any token is written in Latin/English script (e.g. Premiere, YouTube, AI, Marketing, Subscribe), DO NOT delete it — transliterate/arabize it into natural Arabic script (e.g. بريمير، يوتيوب، إيه آي، ماركتنج، سبسكرايب).`;
+  } else {
+    modeInstructions = `Language mode: AUTO (Smart Bilingual Arabic + English). Preserve ${dialectDesc}. Fix ASR spelling errors in Arabic dialect words. IMPORTANT: Keep English words, tech terms, and brand names in proper English Latin script (e.g. if Whisper wrongly arabized "بريمير" -> "Premiere", "يوتيوب" -> "YouTube", "سبسكرايب" -> "Subscribe", "كابشن" -> "Caption", restore the clean English word). Keep normal Arabic words in Arabic.`;
+  }
+
+  const kwHint = wctx.keywords ? `\nCustom keywords/names that must be spelled accurately: ${wctx.keywords}` : '';
+  const indexedLines = words.map((w, i) => `${i}:${w}`).join('\n');
+  const systemPrompt = `You are a precision subtitle proofreader. You receive indexed ASR tokens (index:word).
+${modeInstructions}${kwHint}
+STRICT RULES:
+1. Return ONLY a valid JSON object: {"fixes":[{"i":0,"t":"corrected_word"}]}
+2. Include ONLY indices that actually need a spelling, dialect, or script fix. If a word is already correct, omit it.
+3. NEVER merge, split, reorder, or delete indices. Every fix must replace exactly one index "i" with a non-empty string "t".
+4. Do NOT output markdown fences or any text outside the JSON.`;
+
+  const parseFixes = (rawText) => {
+    const clean = String(rawText || '').replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+    const jsonMatch = clean.match(/\{[\s\S]*\}/);
+    const parsed = JSON.parse(jsonMatch ? jsonMatch[0] : clean);
+    const arr = Array.isArray(parsed?.fixes) ? parsed.fixes : [];
+    return arr
+      .filter(f => f && Number.isInteger(Number(f.i)) && Number(f.i) >= 0 && Number(f.i) < words.length && typeof f.t === 'string' && f.t.trim().length > 0 && f.t.trim().length <= 48)
+      .map(f => ({ i: Number(f.i), t: f.t.trim() }));
+  };
+
+  // 1. 100% FREE Cloudflare Workers AI LLM
+  if (ctx.env.AI && typeof ctx.env.AI.run === 'function') {
+    for (const cfModel of ['@cf/meta/llama-3.3-70b-instruct-fp8-fast', '@cf/meta/llama-3.1-8b-instruct-fast']) {
+      try {
+        const aiRes = await ctx.env.AI.run(cfModel, {
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: indexedLines }
+          ],
+          temperature: 0.1,
+          max_tokens: 1200
+        });
+        const out = typeof aiRes === 'string' ? aiRes : (aiRes?.response || aiRes?.choices?.[0]?.message?.content || '');
+        if (out) {
+          const fixes = parseFixes(out);
+          return json({ success: true, fixes, provider: cfModel }, 200, ctx.headers);
+        }
+      } catch (_) {}
+    }
+  }
+
+  // 2. FREE Groq LLM fallback (if GROQ_API_KEY is configured)
+  if (ctx.env.GROQ_API_KEY) {
+    try {
+      const gRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ctx.env.GROQ_API_KEY}` },
+        body: JSON.stringify({
+          model: 'llama-3.1-8b-instant',
+          temperature: 0.1,
+          response_format: { type: 'json_object' },
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: indexedLines }
+          ]
+        })
+      });
+      if (gRes.ok) {
+        const gData = await readJson(gRes);
+        const out = gData?.choices?.[0]?.message?.content || '';
+        if (out) {
+          const fixes = parseFixes(out);
+          return json({ success: true, fixes, provider: 'groq-llama-3.1-8b-instant' }, 200, ctx.headers);
+        }
+      }
+    } catch (_) {}
+  }
+
+  return json({ success: true, fixes: [], provider: 'passthrough' }, 200, ctx.headers);
 }
 async function analyzeVideoSilence(ctx) {
   const video = String(ctx.body.video_base64 || '').replace(/^data:[^,]+,/, '');
