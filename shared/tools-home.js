@@ -65,11 +65,11 @@
   const DEFAULT_REGISTRY = {
     groups: ["المونتاج", "النص والمحتوى", "الصوت", "الصور والفيديو", "الموشن والمنصات", "أدوات المشروع"],
     tools: [
-      { id: "silence-cut", arabicName: "قص السكتات", shortBenefit: "حذف فترات الصمت والوقفات تلقائياً لتسريع إيقاع الفيديو", icon: "scissors", group: "المونتاج", badge: "جديد", target: { ext: "page-silence-cut", site: "section-autocut-suite" }, availableIn: "both", order: 1 },
+      { id: "silence-cut", arabicName: "قص السكتات", shortBenefit: "حذف فترات الصمت والوقفات تلقائياً لتسريع إيقاع الفيديو", icon: "scissors", group: "المونتاج", badge: "جديد", badgeSince: "2026-11-15", target: { ext: "page-silence-cut", site: "section-autocut-suite" }, availableIn: "both", order: 1 },
       { id: "auto-zoom", arabicName: "الزووم التلقائي", shortBenefit: "تقريب ديناميكي سينمائي على المتحدث لكسر رتابة المشهد", icon: "zoom-in", group: "المونتاج", badge: null, target: { ext: "page-auto-zoom", site: "section-autocut-suite" }, availableIn: "both", order: 2 },
       { id: "text-montage", arabicName: "المونتاج بالنص", shortBenefit: "حذف الكلمات والمشاهد غير المرغوبة من خلال قراءة النص", icon: "file-text", group: "المونتاج", badge: null, target: { ext: "page-text-montage", site: null }, availableIn: "ext", order: 3 },
       { id: "multicam", arabicName: "مالتي كام البودكاست", shortBenefit: "تبديل زاوية الكاميرا تلقائياً على التايملاين بين المتحدثين", icon: "video", group: "المونتاج", badge: null, target: { ext: "page-multicam", site: "section-podcast-studio" }, availableIn: "both", order: 4 },
-      { id: "captions", arabicName: "الكابشنز المتحركة", shortBenefit: "توليد نصوص متحركة وشفافة بتأثيرات كاريوكي وبوب-إن متزامنة حياً للمقاطع", icon: "captions", group: "النص والمحتوى", badge: "جديد", target: { ext: "page-captions", site: "section-autocut-suite" }, availableIn: "both", order: 5 },
+      { id: "captions", arabicName: "الكابشنز المتحركة", shortBenefit: "توليد نصوص متحركة وشفافة بتأثيرات كاريوكي وبوب-إن متزامنة حياً للمقاطع", icon: "captions", group: "النص والمحتوى", badge: "جديد", badgeSince: "2026-11-15", target: { ext: "page-captions", site: "section-autocut-suite" }, availableIn: "both", order: 5 },
       { id: "word-mute", arabicName: "حجب الكلمات", shortBenefit: "كشف وحجب الألفاظ المحظورة مع إدراج صفارة الرقابة الصوتية تلقائياً", icon: "volume-x", group: "النص والمحتوى", badge: null, target: { ext: "page-word-mute", site: "section-autocut-suite" }, availableIn: "both", order: 6 },
       { id: "viral-clips", arabicName: "المقاطع الفيروسية", shortBenefit: "اقتطاع اللحظات الأكثر تفاعلاً وإثارة لصناعة مقاطع ريلز وشورتس", icon: "flame", group: "النص والمحتوى", badge: null, target: { ext: "page-viral-clips", site: "section-autocut-suite" }, availableIn: "both", order: 7 },
       { id: "yt-chapters", arabicName: "فصول يوتيوب", shortBenefit: "توليد فصول وتوقيتات زمنية جاهزة لوصف فيديو يوتيوب مع ماركرز", icon: "bookmark", group: "النص والمحتوى", badge: null, target: { ext: "page-yt-chapters", site: "section-autocut-suite" }, availableIn: "both", order: 8 },
@@ -82,8 +82,8 @@
       { id: "image-studio", arabicName: "توليد الصور", shortBenefit: "ابتكار صور إبداعية وواقعية بمجرد كتابة وصف باللغة العربية", icon: "image", group: "الصور والفيديو", badge: null, target: { ext: "page-create", site: "section-image-studio" }, availableIn: "both", order: 15 },
       { id: "photo-lab", arabicName: "معمل الصور", shortBenefit: "إزالة خلفيات الصور وتحسين الجودة وتكبير الأبعاد بوضوح", icon: "wand-sparkles", group: "الصور والفيديو", badge: null, target: { ext: "page-photolab", site: "section-photo-lab" }, availableIn: "both", order: 16 },
       { id: "video-studio", arabicName: "استوديو الفيديو", shortBenefit: "تحريك الصور وتوليد مقاطع فيديو سينمائية متحركة بالذكاء الاصطناعي", icon: "film", group: "الصور والفيديو", badge: "تجريبي", target: { ext: "page-video", site: "section-video-studio" }, availableIn: "both", order: 17 },
-      { id: "motion-builder", arabicName: "صانع الموشن جرافيك", shortBenefit: "تصميم مشاهد موشن جرافيك احترافية جاهزة للإدراج على الفيديو", icon: "sparkles", group: "الموشن والمنصات", badge: "جديد", target: { ext: "page-library", site: "section-motion-builder" }, availableIn: "both", order: 18 },
-      { id: "motion-editor", arabicName: "محرر الموشن الاحترافي", shortBenefit: "تحرير طبقات المشهد وحركات العناصر والإطارات بكامل الحرية", icon: "layers", group: "الموشن والمنصات", badge: "جديد", target: { ext: null, site: "section-motion-editor" }, availableIn: "site", hideFromGrid: true, order: 19 },
+      { id: "motion-builder", arabicName: "صانع الموشن جرافيك", shortBenefit: "تصميم مشاهد موشن جرافيك احترافية جاهزة للإدراج على الفيديو", icon: "sparkles", group: "الموشن والمنصات", badge: "جديد", badgeSince: "2026-11-15", target: { ext: "page-library", site: "section-motion-builder" }, availableIn: "both", order: 18 },
+      { id: "motion-editor", arabicName: "محرر الموشن الاحترافي", shortBenefit: "تحرير طبقات المشهد وحركات العناصر والإطارات بكامل الحرية", icon: "layers", group: "الموشن والمنصات", badge: "جديد", badgeSince: "2026-11-15", target: { ext: null, site: "section-motion-editor" }, availableIn: "site", hideFromGrid: true, order: 19 },
       { id: "safezone", arabicName: "سيف زون المنصات", shortBenefit: "معاينة المناطق الآمنة لـ Reels وTikTok وShorts فوق خط الزمن", icon: "smartphone", group: "الموشن والمنصات", badge: null, target: { ext: "page-safezone", site: null }, availableIn: "ext", order: 20 },
       { id: "shortcuts", arabicName: "اختصارات المؤثرات", shortBenefit: "تطبيق مفضلات ومؤثرات بريمير الصوتية والبصرية بنقرة واحدة", icon: "star", group: "أدوات المشروع", badge: null, target: { ext: "page-shortcuts", site: null }, availableIn: "ext", order: 21 },
       { id: "organizer", arabicName: "ترتيب المشروع", shortBenefit: "فرز وتنظيم ملفات المشروع في مجلدات ذكية للحفاظ على الترتيب", icon: "folder-tree", group: "أدوات المشروع", badge: null, target: { ext: "page-organizer", site: null }, availableIn: "ext", order: 22 },
@@ -829,10 +829,23 @@
     });
   }
 
+  const NEW_BADGE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+  const DEFAULT_NEW_BADGE_SINCE = '2026-11-15T00:00:00Z';
+
+  function getEffectiveToolBadge(tool) {
+    if (!tool || !tool.badge) return '';
+    if (tool.badge !== 'جديد') return tool.badge;
+    const sinceMs = Date.parse(tool.badgeSince || DEFAULT_NEW_BADGE_SINCE);
+    if (!Number.isFinite(sinceMs)) return '';
+    const age = Date.now() - sinceMs;
+    return (age >= 0 && age <= NEW_BADGE_TTL_MS) ? tool.badge : '';
+  }
+
   function renderToolCardHtml(tool) {
     const category = getToolCategory(tool);
-    const badgeHtml = tool.badge
-      ? `<span class="mickey-card-badge ${tool.badge === 'جديد' ? 'badge-new' : 'badge-exp'}">${tool.badge}</span>`
+    const effectiveBadge = getEffectiveToolBadge(tool);
+    const badgeHtml = effectiveBadge
+      ? `<span class="mickey-card-badge ${effectiveBadge === 'جديد' ? 'badge-new' : 'badge-exp'}">${effectiveBadge}</span>`
       : '';
     const busy = isToolBusy(tool.id);
     const busyHtml = busy ? `<span class="mickey-running-dot" title="هناك معالجة قيد التشغيل">جاري...</span>` : '';
@@ -986,9 +999,10 @@
 
     const badgeEl = header.querySelector('#mickey-header-tool-badge');
     if (badgeEl) {
-      if (tool.badge) {
-        badgeEl.textContent = tool.badge;
-        badgeEl.className = `mickey-card-badge ${tool.badge === 'جديد' ? 'badge-new' : 'badge-exp'}`;
+      const effectiveBadge = getEffectiveToolBadge(tool);
+      if (effectiveBadge) {
+        badgeEl.textContent = effectiveBadge;
+        badgeEl.className = `mickey-card-badge ${effectiveBadge === 'جديد' ? 'badge-new' : 'badge-exp'}`;
         badgeEl.classList.remove('hidden');
       } else {
         badgeEl.classList.add('hidden');
