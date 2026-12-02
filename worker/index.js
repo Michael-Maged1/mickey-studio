@@ -4,7 +4,7 @@ const ADMIN_EMAIL = 'michaelmagednew@gmail.com';
 const GEMINI_TTS_MODEL = 'gemini-3.8-flash-tts';
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, executionCtx) {
     const cors = corsHeaders(request, env);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
     try {
@@ -14,9 +14,16 @@ export default {
       const body = request.method === 'POST' && !isBinarySilenceRequest ? await request.json().catch(() => ({})) : {};
       const action = queryAction || body.action || 'status';
       const headers = { ...cors, 'Cache-Control': 'no-store', 'Pragma': 'no-cache' };
-      const context = { request, env, url, body, action, headers, rawVideoStream: isBinarySilenceRequest ? request.body : null };
+      const context = { request, env, url, body, action, headers, executionCtx, rawVideoStream: isBinarySilenceRequest ? request.body : null };
 
-      if (url.pathname === '/generate') return await generateFluxImage(context);
+      if (url.pathname === '/generate') {
+        queueWorkerRequestTelemetry(context, 'images');
+        return await generateFluxImage(context);
+      }
+
+      if (!['status', 'health', 'api_docs', 'admin_get_stats', 'admin_check_provider_quotas', 'admin_system_health', 'admin_get_audit_logs', 'admin_get_provider_keys'].includes(action)) {
+        queueWorkerRequestTelemetry(context, mapActionToToolCategory(action));
+      }
 
       if (['generate_image', 'enhance_prompt', 'refine_voiceover', 'generate_tts', 'transcribe_audio', 'analyze_video_silence', 'detect_viral_clips', 'generate_chapters', 'detect_censor_words', 'consume_generation'].includes(action)) {
         context.access = await enforceGenerationAccess(context);
@@ -24,7 +31,9 @@ export default {
       if (['list_api_keys', 'revoke_api_key'].includes(action)) context.account = await authenticate(context, true);
 
       switch (action) {
-        case 'status': return json({ success: true, status: 'online', server: 'Mickey Studio AI Gateway', version: '4.3.0', features: { raw_video_silence_upload: true, pcm_wav_silence_analysis: true }, endpoints: ['generate_tts', 'enhance_prompt', 'transcribe_audio', 'analyze_video_silence', 'detect_viral_clips', 'generate_chapters', 'detect_censor_words', 'generate_image', 'refine_voiceover'] }, 200, headers);
+        case 'status':
+        case 'health':
+          return json({ success: true, status: 'online', health: 'healthy', server: 'Mickey Studio AI Gateway', version: '4.6.0', features: { raw_video_silence_upload: true, pcm_wav_silence_analysis: true, quota_telemetry: true }, endpoints: ['generate_tts', 'enhance_prompt', 'transcribe_audio', 'proofread_captions', 'analyze_video_silence', 'detect_viral_clips', 'generate_chapters', 'detect_censor_words', 'generate_image', 'refine_voiceover'] }, 200, headers);
         case 'get_gemini_keys': case 'get_gemini_key': return json(await getGeminiKeys(env), 200, headers);
         case 'generate_tts': return await generateTts(context);
         case 'generate_text': return await generateText(context);
@@ -58,6 +67,10 @@ export default {
         case 'admin_save_provider_keys': return await adminProviderKeys(context, true);
         case 'admin_delete_gemini_key': return await deleteGeminiKey(context);
         case 'admin_test_gemini_key': return await testGeminiKey(context);
+        case 'admin_system_health': return await adminSystemHealth(context);
+        case 'admin_get_stats': return await adminGetStats(context);
+        case 'admin_check_provider_quotas': return await adminCheckProviderQuotas(context);
+        case 'admin_get_audit_logs': return await adminGetAuditLogs(context);
         case 'generate_api_key': return await generateApiKey(context);
         case 'list_api_keys': return await listApiKeys(context);
         case 'revoke_api_key': return await revokeApiKey(context);
@@ -125,6 +138,7 @@ async function generateFluxImage(ctx) {
     if (!result || typeof result.image !== 'string') {
       return json({ error: 'لم يُرجع نموذج FLUX صورة. أعد المحاولة.' }, 502, ctx.headers);
     }
+    queueCloudflareAiTelemetry(ctx, { neurons: 180, model: '@cf/black-forest-labs/flux-2-klein-4b', ok: true });
     const binary = atob(result.image);
     const bytes = new Uint8Array(binary.length);
     for (let index = 0; index < binary.length; index++) bytes[index] = binary.charCodeAt(index);
@@ -135,7 +149,8 @@ async function generateFluxImage(ctx) {
     });
   } catch (error) {
     const message = String(error?.message || error || '');
-    const isQuota = /quota|neuron|daily limit|exceed/i.test(message);
+    const isQuota = /quota|neuron|daily limit|exceed|3036/i.test(message);
+    queueCloudflareAiTelemetry(ctx, { neurons: 0, model: '@cf/black-forest-labs/flux-2-klein-4b', ok: false, quotaExceeded: isQuota, error: message });
     console.error('[Workers AI FLUX] Inference failed:', message.slice(0, 500));
     return json({ error: isQuota
       ? 'تم استهلاك الحصة اليومية المجانية في Cloudflare Workers AI.'
@@ -632,6 +647,10 @@ async function transcribeAudio(ctx) {
       });
       if (gRes.ok) {
         const gData = await readJson(gRes);
+        const durSec = Number(gData?.duration) > 0
+          ? Number(gData.duration)
+          : Math.max(1, Math.round(bytes.length / (ext === 'wav' ? 32000 : 16000)));
+        queueGroqTelemetry(ctx, gRes, { kind: 'whisper', model: 'whisper-large-v3-turbo', audioSeconds: durSec, ok: true });
         const transcript = String(gData?.text || '').trim();
         const { words, segments } = normalizeWhisperWordsFromResult(gData);
         if (transcript || words.length) {
@@ -651,8 +670,13 @@ async function transcribeAudio(ctx) {
             provider: 'groq-whisper-large-v3-turbo'
           }, 200, ctx.headers);
         }
+      } else {
+        const gErrText = await gRes.text().catch(() => '');
+        queueGroqTelemetry(ctx, gRes, { kind: 'whisper', model: 'whisper-large-v3-turbo', ok: false, error: gErrText });
       }
-    } catch (_) {}
+    } catch (err) {
+      queueGroqTelemetry(ctx, null, { kind: 'whisper', model: 'whisper-large-v3-turbo', ok: false, error: err?.message || String(err) });
+    }
   }
 
   // 2. Built-in 100% FREE Cloudflare Workers AI: @cf/openai/whisper-large-v3-turbo
@@ -667,6 +691,8 @@ async function transcribeAudio(ctx) {
       if (wctx.initialPrompt) cfPayload.initial_prompt = wctx.initialPrompt;
 
       const cfRes = await ctx.env.AI.run('@cf/openai/whisper-large-v3-turbo', cfPayload);
+      const cfDurSec = Number(cfRes?.transcription_info?.duration) > 0 ? Number(cfRes.transcription_info.duration) : Math.max(10, Math.round((audio.length * 0.75) / 20000));
+      queueCloudflareAiTelemetry(ctx, { neurons: Math.max(8, Math.round((cfDurSec / 60) * 46.63)), model: '@cf/openai/whisper-large-v3-turbo', ok: true });
       const transcript = String(cfRes?.text || '').trim();
       const { words, segments } = normalizeWhisperWordsFromResult(cfRes);
       if (transcript || words.length || segments.length) {
@@ -686,12 +712,17 @@ async function transcribeAudio(ctx) {
           provider: 'cloudflare-whisper-large-v3-turbo'
         }, 200, ctx.headers);
       }
-    } catch (_) {}
+    } catch (err) {
+      const msg = String(err?.message || err || '');
+      queueCloudflareAiTelemetry(ctx, { neurons: 0, model: '@cf/openai/whisper-large-v3-turbo', ok: false, quotaExceeded: /quota|neuron|daily limit|exceed|3036/i.test(msg), error: msg });
+    }
 
     // Fallback to classic Cloudflare Whisper if large-v3-turbo fails
     try {
       const bytes = base64ToUint8Array(audio);
       const cfLegacy = await ctx.env.AI.run('@cf/openai/whisper', { audio: Array.from(bytes) });
+      const cfDurSec = Math.max(10, Math.round(bytes.length / 20000));
+      queueCloudflareAiTelemetry(ctx, { neurons: Math.max(6, Math.round((cfDurSec / 60) * 35)), model: '@cf/openai/whisper', ok: true });
       const transcript = String(cfLegacy?.text || '').trim();
       const { words, segments } = normalizeWhisperWordsFromResult(cfLegacy);
       if (transcript || words.length) {
@@ -805,10 +836,14 @@ STRICT RULES:
         });
         const out = typeof aiRes === 'string' ? aiRes : (aiRes?.response || aiRes?.choices?.[0]?.message?.content || '');
         if (out) {
+          queueCloudflareAiTelemetry(ctx, { neurons: cfModel.includes('70b') ? 20 : 6, model: cfModel, ok: true });
           const fixes = parseFixes(out);
           return json({ success: true, fixes, provider: cfModel }, 200, ctx.headers);
         }
-      } catch (_) {}
+      } catch (err) {
+        const msg = String(err?.message || err || '');
+        queueCloudflareAiTelemetry(ctx, { neurons: 0, model: cfModel, ok: false, quotaExceeded: /quota|neuron|daily limit|exceed|3036/i.test(msg), error: msg });
+      }
     }
   }
 
@@ -829,12 +864,16 @@ STRICT RULES:
         })
       });
       if (gRes.ok) {
+        queueGroqTelemetry(ctx, gRes, { kind: 'chat', model: 'llama-3.1-8b-instant', ok: true });
         const gData = await readJson(gRes);
         const out = gData?.choices?.[0]?.message?.content || '';
         if (out) {
           const fixes = parseFixes(out);
           return json({ success: true, fixes, provider: 'groq-llama-3.1-8b-instant' }, 200, ctx.headers);
         }
+      } else {
+        const gErrText = await gRes.text().catch(() => '');
+        queueGroqTelemetry(ctx, gRes, { kind: 'chat', model: 'llama-3.1-8b-instant', ok: false, error: gErrText });
       }
     } catch (_) {}
   }
@@ -1281,3 +1320,302 @@ async function revokeApiKey(ctx) {
   return json({ success: changed, message: changed ? 'تم إيقاف صلاحية المفتاح بنجاح' : 'لم يتم العثور على المفتاح' }, 200, ctx.headers);
 }
 function apiDocs(ctx) { return { title: 'Mickey Studio AI Gateway REST API', version: '4.0.0', description: 'واجهة برمجة تطبيقات للصور والصوت والتعليق الصوتي.', base_url: `${ctx.url.origin}/api.php`, auth_format: 'Authorization: Bearer mk_live_YOUR_KEY', endpoints: ['transcribe_audio', 'generate_image', 'generate_tts', 'enhance_prompt', 'refine_voiceover', 'status'] }; }
+
+// =====================================================================
+// QUOTA TELEMETRY & LIVE PROVIDER HEALTH (Cloudflare Worker/AI + Groq)
+// =====================================================================
+function utcDayKey() { return new Date().toISOString().slice(0, 10); }
+function nextUtcResetIso() {
+  const d = new Date();
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1, 0, 0, 0)).toISOString();
+}
+function mapActionToToolCategory(action) {
+  if (action === 'generate_image') return 'images';
+  if (action === 'generate_tts' || action === 'refine_voiceover') return 'voice';
+  if (action === 'transcribe_audio' || action === 'proofread_captions') return 'transcription';
+  if (action === 'generate_motion_scene' || action === 'motion_ai_generate' || action === 'motion_scene_submit') return 'motion_ai';
+  if (['analyze_video_silence', 'detect_viral_clips', 'generate_chapters', 'detect_censor_words'].includes(action)) return 'video';
+  return 'other';
+}
+function defaultQuotaTelemetry(env, day = utcDayKey()) {
+  return {
+    day,
+    updated_at: nowIso(),
+    worker: {
+      requests_total: 0,
+      by_tool: { images: 0, voice: 0, transcription: 0, motion_ai: 0, video: 0, other: 0 }
+    },
+    cloudflare_ai: {
+      bound: Boolean(env?.AI && typeof env.AI.run === 'function'),
+      requests: 0,
+      estimated_neurons: 0,
+      limit_neurons: 10000,
+      quota_exceeded: false,
+      last_model: '',
+      last_error: '',
+      last_error_at: '',
+      last_ok_at: '',
+      last_checked_at: ''
+    },
+    groq: {
+      configured: Boolean(env?.GROQ_API_KEY),
+      whisper_requests: 0,
+      chat_requests: 0,
+      audio_seconds_est: 0,
+      audio_limit_daily_seconds: 28800,
+      limit_requests: null,
+      remaining_requests: null,
+      reset_requests: '',
+      limit_tokens: null,
+      remaining_tokens: null,
+      reset_tokens: '',
+      rate_limited: false,
+      retry_after_sec: 0,
+      rate_limited_until: 0,
+      last_status: 0,
+      last_model: '',
+      last_error: '',
+      last_ok_at: '',
+      last_checked_at: ''
+    }
+  };
+}
+async function readTelemetry(env, day = utcDayKey()) {
+  if (!env?.MICKEY_STATE) return defaultQuotaTelemetry(env, day);
+  const key = `quota_telemetry:${day}`;
+  const stored = await env.MICKEY_STATE.get(key, 'json').catch(() => null);
+  const base = defaultQuotaTelemetry(env, day);
+  if (!stored || typeof stored !== 'object') return base;
+  return {
+    ...base,
+    ...stored,
+    worker: { ...base.worker, ...(stored.worker || {}), by_tool: { ...base.worker.by_tool, ...(stored.worker?.by_tool || {}) } },
+    cloudflare_ai: { ...base.cloudflare_ai, ...(stored.cloudflare_ai || {}), bound: Boolean(env?.AI && typeof env.AI.run === 'function') },
+    groq: { ...base.groq, ...(stored.groq || {}), configured: Boolean(env?.GROQ_API_KEY) }
+  };
+}
+async function mutateTelemetry(env, mutator) {
+  if (!env?.MICKEY_STATE) return defaultQuotaTelemetry(env);
+  const day = utcDayKey();
+  const key = `quota_telemetry:${day}`;
+  const current = await readTelemetry(env, day);
+  try { mutator(current); } catch (_) {}
+  current.updated_at = nowIso();
+  await env.MICKEY_STATE.put(key, JSON.stringify(current), { expirationTtl: 8 * 86400 }).catch(() => {});
+  return current;
+}
+function queueTelemetry(ctx, mutator) {
+  const p = mutateTelemetry(ctx.env, mutator);
+  if (ctx.executionCtx && typeof ctx.executionCtx.waitUntil === 'function') {
+    ctx.executionCtx.waitUntil(p);
+  }
+  return p;
+}
+function queueWorkerRequestTelemetry(ctx, category) {
+  return queueTelemetry(ctx, t => {
+    t.worker.requests_total = (Number(t.worker.requests_total) || 0) + 1;
+    if (category && category !== 'other' && t.worker.by_tool[category] !== undefined) {
+      t.worker.by_tool[category] = (Number(t.worker.by_tool[category]) || 0) + 1;
+    } else {
+      t.worker.by_tool.other = (Number(t.worker.by_tool.other) || 0) + 1;
+    }
+  });
+}
+function queueCloudflareAiTelemetry(ctx, meta = {}) {
+  return queueTelemetry(ctx, t => applyCloudflareAiMeta(t, meta));
+}
+function applyCloudflareAiMeta(t, meta = {}) {
+  t.cloudflare_ai.requests = (Number(t.cloudflare_ai.requests) || 0) + 1;
+  if (Number(meta.neurons) > 0) {
+    t.cloudflare_ai.estimated_neurons = (Number(t.cloudflare_ai.estimated_neurons) || 0) + Number(meta.neurons);
+  }
+  if (meta.model) t.cloudflare_ai.last_model = String(meta.model);
+  if (meta.checked) t.cloudflare_ai.last_checked_at = nowIso();
+  if (meta.ok) {
+    t.cloudflare_ai.quota_exceeded = false;
+    t.cloudflare_ai.last_ok_at = nowIso();
+    t.cloudflare_ai.last_error = '';
+  } else {
+    if (meta.quotaExceeded) t.cloudflare_ai.quota_exceeded = true;
+    if (meta.error) {
+      t.cloudflare_ai.last_error = String(meta.error).slice(0, 200);
+      t.cloudflare_ai.last_error_at = nowIso();
+    }
+  }
+}
+function applyGroqResponseMeta(t, gRes, meta = {}) {
+  if (meta.kind === 'whisper') t.groq.whisper_requests = (Number(t.groq.whisper_requests) || 0) + 1;
+  else if (meta.kind === 'chat') t.groq.chat_requests = (Number(t.groq.chat_requests) || 0) + 1;
+  if (Number(meta.audioSeconds) > 0) {
+    t.groq.audio_seconds_est = Number(((Number(t.groq.audio_seconds_est) || 0) + Number(meta.audioSeconds)).toFixed(1));
+  }
+  if (meta.model) t.groq.last_model = String(meta.model);
+  if (meta.checked) t.groq.last_checked_at = nowIso();
+  if (gRes && gRes.headers) {
+    t.groq.last_status = gRes.status;
+    const lr = gRes.headers.get('x-ratelimit-limit-requests');
+    const rr = gRes.headers.get('x-ratelimit-remaining-requests');
+    const rsr = gRes.headers.get('x-ratelimit-reset-requests');
+    const lt = gRes.headers.get('x-ratelimit-limit-tokens');
+    const rt = gRes.headers.get('x-ratelimit-remaining-tokens');
+    const rst = gRes.headers.get('x-ratelimit-reset-tokens');
+    const ra = gRes.headers.get('retry-after');
+    if (lr !== null && lr !== '') t.groq.limit_requests = Number(lr);
+    if (rr !== null && rr !== '') t.groq.remaining_requests = Number(rr);
+    if (rsr) t.groq.reset_requests = String(rsr);
+    if (lt !== null && lt !== '') t.groq.limit_tokens = Number(lt);
+    if (rt !== null && rt !== '') t.groq.remaining_tokens = Number(rt);
+    if (rst) t.groq.reset_tokens = String(rst);
+    if (gRes.status === 429 || (rr !== null && Number(rr) <= 0)) {
+      const waitSec = Number(ra) > 0 ? Number(ra) : 60;
+      t.groq.rate_limited = true;
+      t.groq.retry_after_sec = waitSec;
+      t.groq.rate_limited_until = Date.now() + waitSec * 1000;
+    }
+  }
+  if (meta.ok) {
+    t.groq.rate_limited = false;
+    t.groq.retry_after_sec = 0;
+    t.groq.rate_limited_until = 0;
+    t.groq.last_ok_at = nowIso();
+    t.groq.last_error = '';
+  } else if (meta.error) {
+    t.groq.last_error = String(meta.error).slice(0, 220);
+  }
+}
+function queueGroqTelemetry(ctx, gRes, meta = {}) {
+  return queueTelemetry(ctx, t => applyGroqResponseMeta(t, gRes, meta));
+}
+function buildQuotaSnapshot(t) {
+  const now = Date.now();
+  const groqLimited = Boolean(t.groq.rate_limited && (!t.groq.rate_limited_until || t.groq.rate_limited_until > now));
+  const retryRemainingSec = groqLimited && t.groq.rate_limited_until > now ? Math.ceil((t.groq.rate_limited_until - now) / 1000) : 0;
+  const workerReq = Number(t.worker.requests_total || 0);
+  const workerLimit = 100000;
+  const neuronsUsed = Number(t.cloudflare_ai.estimated_neurons || 0);
+  const neuronsLimit = Number(t.cloudflare_ai.limit_neurons || 10000);
+  const audioUsed = Number(t.groq.audio_seconds_est || 0);
+  const audioLimit = Number(t.groq.audio_limit_daily_seconds || 28800);
+  const resetIso = nextUtcResetIso();
+  const msToReset = Math.max(0, new Date(resetIso).getTime() - now);
+  return {
+    day: t.day,
+    updated_at: t.updated_at,
+    reset_utc: resetIso,
+    reset_in_minutes: Math.round(msToReset / 60000),
+    worker: {
+      requests_today: workerReq,
+      daily_free_limit: workerLimit,
+      remaining_estimate: Math.max(0, workerLimit - workerReq),
+      percent_used: Math.min(100, Number(((workerReq / workerLimit) * 100).toFixed(2)))
+    },
+    cloudflare_ai: {
+      ...t.cloudflare_ai,
+      remaining_neurons_estimate: t.cloudflare_ai.quota_exceeded ? 0 : Math.max(0, neuronsLimit - neuronsUsed),
+      percent_used: t.cloudflare_ai.quota_exceeded ? 100 : Math.min(100, Number(((neuronsUsed / neuronsLimit) * 100).toFixed(1)))
+    },
+    groq: {
+      ...t.groq,
+      rate_limited: groqLimited,
+      retry_after_remaining_sec: retryRemainingSec,
+      audio_remaining_seconds_est: Math.max(0, Math.round(audioLimit - audioUsed)),
+      audio_percent_used: Math.min(100, Number(((audioUsed / audioLimit) * 100).toFixed(1)))
+    }
+  };
+}
+async function adminSystemHealth(ctx) {
+  await authenticate(ctx, true);
+  const keysInfo = await getGeminiKeys(ctx.env);
+  const total = keysInfo.gemini_pool?.length || (keysInfo.has_key ? 1 : 0);
+  const active = (keysInfo.gemini_pool || []).filter(k => k.status === 'active').length || (keysInfo.has_key ? 1 : 0);
+  const t = await readTelemetry(ctx.env);
+  const snap = buildQuotaSnapshot(t);
+  const warn = (!keysInfo.has_key && !snap.groq.configured && !snap.cloudflare_ai.bound) || snap.cloudflare_ai.quota_exceeded || snap.groq.rate_limited;
+  return json({
+    success: true,
+    status: warn ? 'warning' : 'healthy',
+    message: warn ? 'تنبيه: بعض المزودين وصلوا للحد أو غير مهيئين' : 'النظام سليم والخدمات متاحة',
+    keys: { active, total },
+    quota: snap
+  }, 200, ctx.headers);
+}
+async function adminGetStats(ctx) {
+  await authenticate(ctx, true);
+  const t = await readTelemetry(ctx.env);
+  const byTool = t.worker.by_tool || {};
+  const total = Number(byTool.images || 0) + Number(byTool.voice || 0) + Number(byTool.transcription || 0) + Number(byTool.motion_ai || 0) + Number(byTool.video || 0);
+  return json({
+    success: true,
+    day: t.day,
+    usage: { total, by_tool: byTool },
+    quota: buildQuotaSnapshot(t)
+  }, 200, ctx.headers);
+}
+async function adminCheckProviderQuotas(ctx) {
+  await authenticate(ctx, true);
+  const probes = { groq: null, cloudflare_ai: null };
+
+  // 1. Live lightweight Groq probe (~1 token chat ping to read real x-ratelimit-* headers & 429 status)
+  if (!ctx.env.GROQ_API_KEY) {
+    probes.groq = { ok: false, configured: false, status: 0, message: 'مفتاح GROQ_API_KEY غير مضاف في إعدادات Worker.' };
+  } else {
+    try {
+      const gRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ctx.env.GROQ_API_KEY}` },
+        body: JSON.stringify({ model: 'llama-3.1-8b-instant', max_tokens: 1, temperature: 0, messages: [{ role: 'user', content: 'ping' }] })
+      });
+      const errText = gRes.ok ? '' : await gRes.text().catch(() => '');
+      await mutateTelemetry(ctx.env, t => applyGroqResponseMeta(t, gRes, { kind: 'probe', model: 'llama-3.1-8b-instant', ok: gRes.ok, error: errText, checked: true }));
+      probes.groq = {
+        ok: gRes.ok,
+        configured: true,
+        status: gRes.status,
+        rate_limited: gRes.status === 429,
+        remaining_requests: gRes.headers.get('x-ratelimit-remaining-requests'),
+        limit_requests: gRes.headers.get('x-ratelimit-limit-requests'),
+        reset_requests: gRes.headers.get('x-ratelimit-reset-requests'),
+        message: gRes.ok ? 'مفتاح Groq متصل ويعمل بنجاح ✓' : (gRes.status === 429 ? 'تم بلوغ حد Groq مؤقتاً (429).' : `فشل فحص Groq (${gRes.status}).`)
+      };
+    } catch (err) {
+      probes.groq = { ok: false, configured: true, status: 0, message: err?.message || 'تعذر الاتصال بخادم Groq.' };
+    }
+  }
+
+  // 2. Live lightweight Cloudflare Workers AI probe (< 1 Neuron)
+  if (!ctx.env.AI || typeof ctx.env.AI.run !== 'function') {
+    probes.cloudflare_ai = { ok: false, bound: false, quota_exceeded: false, message: 'ربط Workers AI غير مفعّل.' };
+  } else {
+    try {
+      await ctx.env.AI.run('@cf/meta/llama-3.1-8b-instruct-fast', {
+        messages: [{ role: 'user', content: 'ok' }],
+        max_tokens: 1,
+        temperature: 0
+      });
+      await mutateTelemetry(ctx.env, t => applyCloudflareAiMeta(t, { neurons: 1, model: '@cf/meta/llama-3.1-8b-instruct-fast', ok: true, checked: true }));
+      probes.cloudflare_ai = { ok: true, bound: true, quota_exceeded: false, message: 'حصة Cloudflare Workers AI متاحة وتعمل الآن ✓' };
+    } catch (err) {
+      const msg = String(err?.message || err || '');
+      const isQuota = /quota|neuron|daily limit|exceed|3036/i.test(msg);
+      await mutateTelemetry(ctx.env, t => applyCloudflareAiMeta(t, { neurons: 0, model: '@cf/meta/llama-3.1-8b-instruct-fast', ok: false, quotaExceeded: isQuota, error: msg, checked: true }));
+      probes.cloudflare_ai = {
+        ok: false,
+        bound: true,
+        quota_exceeded: isQuota,
+        message: isQuota ? 'انتهت حصة الـ 10,000 Neurons المجانية اليوم في Cloudflare AI!' : `خطأ Workers AI: ${msg.slice(0, 140)}`
+      };
+    }
+  }
+
+  const latest = await readTelemetry(ctx.env);
+  return json({
+    success: true,
+    probes,
+    quota: buildQuotaSnapshot(latest)
+  }, 200, ctx.headers);
+}
+async function adminGetAuditLogs(ctx) {
+  await authenticate(ctx, true);
+  const logs = await ctx.env.MICKEY_STATE?.get('admin_audit_logs', 'json').catch(() => null);
+  return json({ success: true, logs: Array.isArray(logs) ? logs : [] }, 200, ctx.headers);
+}
