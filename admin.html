@@ -811,6 +811,100 @@
       <!-- ============================================================== -->
       <section id="tab-content-stats" class="hidden space-y-6">
 
+        <!-- Live Provider Quota & Limit Monitor (Cloudflare Worker / AI + Groq) -->
+        <div class="p-5 sm:p-6 rounded-3xl border border-cyan-500/20 bg-[#121216] space-y-4 shadow-xl">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/5">
+            <div>
+              <h2 class="text-sm font-bold text-white flex items-center gap-2">
+                <i class="fa-solid fa-gauge-high text-cyan-400"></i>
+                <span>حالة وحدود المزودين اليوم (Cloudflare &amp; Groq Quota)</span>
+              </h2>
+              <p class="text-[11px] text-zinc-400 mt-1 flex flex-wrap items-center gap-2">
+                <span>يتم الرصد تلقائياً مع كل عملية للمشتركين داخل الـ Worker</span>
+                <span id="quota-reset-badge" class="px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-[10px] font-mono text-zinc-300">يتصفّر يومياً 00:00 UTC</span>
+              </p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" onclick="loadStats()" class="px-3 py-1.5 rounded-xl border border-white/10 hover:border-white/20 bg-white/5 text-xs text-zinc-300 hover:text-white transition flex items-center gap-1.5 cursor-pointer">
+                <i class="fa-solid fa-rotate-right text-[10px]"></i>
+                <span>تحديث</span>
+              </button>
+              <button type="button" id="btn-live-quota-probe" onclick="runLiveQuotaProbe()" class="px-3.5 py-1.5 rounded-xl border border-cyan-500/35 bg-cyan-500/15 hover:bg-cyan-500/25 text-xs text-cyan-300 font-semibold transition flex items-center gap-1.5 cursor-pointer">
+                <i class="fa-solid fa-bolt text-[11px]"></i>
+                <span>فحص حي لـ Cloudflare و Groq</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <!-- 1. Cloudflare Worker Daily Requests -->
+            <div class="p-4 rounded-2xl bg-zinc-950/70 border border-white/10 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="w-8 h-8 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center text-sm"><i class="fa-solid fa-cloud"></i></span>
+                  <div>
+                    <div class="text-xs font-bold text-white">Cloudflare Worker</div>
+                    <div class="text-[10px] text-zinc-400">حد الباقة المجانية: 100,000 طلب/يوم</div>
+                  </div>
+                </div>
+                <span id="quota-cf-worker-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">نشط</span>
+              </div>
+              <div class="flex items-baseline justify-between text-xs font-mono">
+                <span class="text-zinc-400">المستهلك اليوم: <strong id="quota-cf-worker-used" class="text-white text-sm">0</strong></span>
+                <span class="text-emerald-400">المتبقي: <strong id="quota-cf-worker-remaining">100,000</strong></span>
+              </div>
+              <div class="h-2 w-full rounded-full bg-white/5 overflow-hidden">
+                <div id="quota-cf-worker-bar" class="h-full rounded-full bg-gradient-to-l from-cyan-400 to-amber-400 transition-all duration-300" style="width: 0%"></div>
+              </div>
+              <div id="quota-cf-worker-meta" class="text-[10px] text-zinc-500">محسوب تلقائياً من طلبات الخادم اليوم.</div>
+            </div>
+
+            <!-- 2. Cloudflare Workers AI Neurons -->
+            <div class="p-4 rounded-2xl bg-zinc-950/70 border border-white/10 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="w-8 h-8 rounded-xl bg-cyan-500/15 text-cyan-400 flex items-center justify-center text-sm"><i class="fa-solid fa-microchip"></i></span>
+                  <div>
+                    <div class="text-xs font-bold text-white">Cloudflare Workers AI</div>
+                    <div class="text-[10px] text-zinc-400">الحد اليومي: 10,000 Neurons (~214 د صوت)</div>
+                  </div>
+                </div>
+                <span id="quota-cf-ai-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">جاري القراءة</span>
+              </div>
+              <div class="flex items-baseline justify-between text-xs font-mono">
+                <span class="text-zinc-400">تقدير اليوم: <strong id="quota-cf-ai-used" class="text-white text-sm">0</strong> N</span>
+                <span class="text-cyan-300">متبقي: <strong id="quota-cf-ai-remaining">10,000</strong> N</span>
+              </div>
+              <div class="h-2 w-full rounded-full bg-white/5 overflow-hidden">
+                <div id="quota-cf-ai-bar" class="h-full rounded-full bg-gradient-to-l from-emerald-400 to-cyan-400 transition-all duration-300" style="width: 0%"></div>
+              </div>
+              <div id="quota-cf-ai-meta" class="text-[10px] text-zinc-400 leading-relaxed">اضغط «فحص حي» لاختبار رصيد Cloudflare AI الآن.</div>
+            </div>
+
+            <!-- 3. Groq API (Whisper + LLM) -->
+            <div class="p-4 rounded-2xl bg-zinc-950/70 border border-white/10 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="w-8 h-8 rounded-xl bg-purple-500/15 text-purple-400 flex items-center justify-center text-sm"><i class="fa-solid fa-waveform-lines"></i></span>
+                  <div>
+                    <div class="text-xs font-bold text-white">Groq API (Whisper)</div>
+                    <div class="text-[10px] text-zinc-400">حد التفريغ المجاني: 8 ساعات/يوم · 2,000 طلب</div>
+                  </div>
+                </div>
+                <span id="quota-groq-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/15 text-purple-300 border border-purple-500/30">جاري القراءة</span>
+              </div>
+              <div class="flex items-baseline justify-between text-xs font-mono">
+                <span class="text-zinc-400">صوت اليوم: <strong id="quota-groq-audio-used" class="text-white text-sm">0 د</strong></span>
+                <span class="text-purple-300">متبقي: <strong id="quota-groq-audio-remaining">480 د</strong></span>
+              </div>
+              <div class="h-2 w-full rounded-full bg-white/5 overflow-hidden">
+                <div id="quota-groq-bar" class="h-full rounded-full bg-gradient-to-l from-fuchsia-400 to-purple-500 transition-all duration-300" style="width: 0%"></div>
+              </div>
+              <div id="quota-groq-meta" class="text-[10px] text-zinc-400 leading-relaxed">يُحدَّث مباشرة من هيدرز استجابة api.groq.com.</div>
+            </div>
+          </div>
+        </div>
+
         <!-- Tool Usage Breakdown Cards -->
         <div class="space-y-3">
           <h2 class="text-xs font-bold text-zinc-300 flex items-center gap-2">
@@ -1709,7 +1803,10 @@
           }
         }
       });
-      if (tabId === 'stats') loadAuditLogs();
+      if (tabId === 'stats') {
+        loadStats();
+        loadAuditLogs();
+      }
       if (tabId === 'tools') loadToolAccessConfig().catch(() => {});
       if (tabId === 'partners' && currentAdminRole === 'super_admin') loadPartners().catch(() => {});
     }
@@ -3323,6 +3420,125 @@
     // ==============================================================
     // STATS & AUDIT LOGS TAB
     // ==============================================================
+    function fmtInt(n) {
+      return Number(n || 0).toLocaleString('en-US');
+    }
+
+    function fmtAudioDuration(seconds) {
+      const s = Math.max(0, Math.round(Number(seconds || 0)));
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      if (h > 0) return `${h}س ${m}د`;
+      if (m > 0) return `${m}د`;
+      return `${s}ث`;
+    }
+
+    function setBadgeState(el, label, tone) {
+      if (!el) return;
+      const styles = {
+        ok: 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30',
+        warn: 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30',
+        danger: 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30',
+        muted: 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-white/5 text-zinc-400 border border-white/10'
+      };
+      el.className = styles[tone] || styles.muted;
+      el.textContent = label;
+    }
+
+    function renderProviderQuotaMonitor(quota) {
+      if (!quota || typeof quota !== 'object') return;
+
+      const resetBadge = document.getElementById('quota-reset-badge');
+      if (resetBadge && Number.isFinite(Number(quota.reset_in_minutes))) {
+        const mins = Math.max(0, Number(quota.reset_in_minutes));
+        const rh = Math.floor(mins / 60);
+        const rm = mins % 60;
+        resetBadge.textContent = `التصفير اليومي بعد ${rh}س ${rm}د (00:00 UTC)`;
+      }
+
+      // 1. Cloudflare Worker Requests
+      const w = quota.worker || {};
+      const wUsed = Number(w.requests_today || 0);
+      const wLimit = Number(w.daily_free_limit || 100000);
+      const wPct = Math.min(100, Number(w.percent_used ?? ((wUsed / wLimit) * 100)));
+      document.getElementById('quota-cf-worker-used').textContent = fmtInt(wUsed);
+      document.getElementById('quota-cf-worker-remaining').textContent = fmtInt(w.remaining_estimate ?? Math.max(0, wLimit - wUsed));
+      const wBar = document.getElementById('quota-cf-worker-bar');
+      if (wBar) {
+        wBar.style.width = `${wPct}%`;
+        wBar.className = `h-full rounded-full transition-all duration-300 ${wPct >= 90 ? 'bg-rose-500' : wPct >= 70 ? 'bg-amber-400' : 'bg-gradient-to-l from-cyan-400 to-emerald-400'}`;
+      }
+      setBadgeState(
+        document.getElementById('quota-cf-worker-badge'),
+        wPct >= 98 ? 'وصل للحد' : (wPct >= 75 ? `مرتفع (${wPct}%)` : `سليم (${wPct}%)`),
+        wPct >= 98 ? 'danger' : (wPct >= 75 ? 'warn' : 'ok')
+      );
+      const wMeta = document.getElementById('quota-cf-worker-meta');
+      if (wMeta) wMeta.textContent = `إجمالي الطلبات اليوم عبر الـ Worker (${w.day || quota.day || 'اليوم'}).`;
+
+      // 2. Cloudflare Workers AI (Neurons)
+      const ai = quota.cloudflare_ai || {};
+      const aiUsed = Number(ai.estimated_neurons || 0);
+      const aiLimit = Number(ai.limit_neurons || 10000);
+      const aiPct = ai.quota_exceeded ? 100 : Math.min(100, Number(ai.percent_used ?? ((aiUsed / aiLimit) * 100)));
+      document.getElementById('quota-cf-ai-used').textContent = fmtInt(aiUsed);
+      document.getElementById('quota-cf-ai-remaining').textContent = fmtInt(ai.remaining_neurons_estimate ?? (ai.quota_exceeded ? 0 : Math.max(0, aiLimit - aiUsed)));
+      const aiBar = document.getElementById('quota-cf-ai-bar');
+      if (aiBar) {
+        aiBar.style.width = `${aiPct}%`;
+        aiBar.className = `h-full rounded-full transition-all duration-300 ${ai.quota_exceeded || aiPct >= 90 ? 'bg-rose-500' : aiPct >= 70 ? 'bg-amber-400' : 'bg-gradient-to-l from-emerald-400 to-cyan-400'}`;
+      }
+      const aiBadge = document.getElementById('quota-cf-ai-badge');
+      if (!ai.bound) setBadgeState(aiBadge, 'غير مربوط', 'muted');
+      else if (ai.quota_exceeded) setBadgeState(aiBadge, 'انتهى الليمت اليومي!', 'danger');
+      else if (aiPct >= 75) setBadgeState(aiBadge, `قارب على النفاذ (${aiPct}%)`, 'warn');
+      else setBadgeState(aiBadge, 'متاح الآن ✓', 'ok');
+
+      const aiMeta = document.getElementById('quota-cf-ai-meta');
+      if (aiMeta) {
+        if (ai.quota_exceeded) {
+          aiMeta.innerHTML = `<span class="text-rose-300 font-semibold">تم تجاوز حصة 10,000 Neurons المجانية اليوم — يُعاد شحنها عند 00:00 UTC.</span>`;
+        } else if (ai.last_error) {
+          aiMeta.textContent = `آخر تنبيه (${fmtInt(ai.requests || 0)} عملية AI): ${ai.last_error}`;
+        } else {
+          aiMeta.textContent = `عدد عمليات AI اليوم: ${fmtInt(ai.requests || 0)}${ai.last_model ? ' · آخر نموذج: ' + ai.last_model : ''}`;
+        }
+      }
+
+      // 3. Groq API (Whisper + Chat)
+      const g = quota.groq || {};
+      const gAudioUsed = Number(g.audio_seconds_est || 0);
+      const gAudioLimit = Number(g.audio_limit_daily_seconds || 28800);
+      const gAudioPct = g.rate_limited ? Math.max(100, Number(g.audio_percent_used || 0)) : Math.min(100, Number(g.audio_percent_used || 0));
+      document.getElementById('quota-groq-audio-used').textContent = fmtAudioDuration(gAudioUsed);
+      document.getElementById('quota-groq-audio-remaining').textContent = fmtAudioDuration(g.audio_remaining_seconds_est ?? Math.max(0, gAudioLimit - gAudioUsed));
+      const gBar = document.getElementById('quota-groq-bar');
+      if (gBar) {
+        gBar.style.width = `${Math.min(100, gAudioPct)}%`;
+        gBar.className = `h-full rounded-full transition-all duration-300 ${g.rate_limited || gAudioPct >= 90 ? 'bg-rose-500' : gAudioPct >= 75 ? 'bg-amber-400' : 'bg-gradient-to-l from-fuchsia-400 to-purple-500'}`;
+      }
+      const gBadge = document.getElementById('quota-groq-badge');
+      if (!g.configured) setBadgeState(gBadge, 'مفتاح غير مضاف', 'muted');
+      else if (g.rate_limited) setBadgeState(gBadge, `وصل للحد 429 (${g.retry_after_remaining_sec || g.retry_after_sec || 60}ث)`, 'danger');
+      else if (g.last_status && g.last_status >= 400 && g.last_status !== 429) setBadgeState(gBadge, `خطأ (${g.last_status})`, 'warn');
+      else setBadgeState(gBadge, 'نشط ومتاح ✓', 'ok');
+
+      const gMeta = document.getElementById('quota-groq-meta');
+      if (gMeta) {
+        if (!g.configured) {
+          gMeta.textContent = 'متغير GROQ_API_KEY غير مضاف على Cloudflare Worker.';
+        } else if (g.rate_limited) {
+          gMeta.innerHTML = `<span class="text-rose-300 font-semibold">Groq وصل للحد مؤقتاً (HTTP 429) — التايم لاين يتحول تلقائياً لـ Cloudflare AI حتى التصفير (${g.reset_requests || (g.retry_after_remaining_sec + 'ث')}).</span>`;
+        } else {
+          const reqPart = g.limit_requests
+            ? `طلبات متبقية (Chat/API): ${fmtInt(g.remaining_requests)}/${fmtInt(g.limit_requests)}${g.reset_requests ? ' (تصفير ' + g.reset_requests + ')' : ''}`
+            : `طلبات Whisper اليوم: ${fmtInt(g.whisper_requests || 0)}`;
+          const errPart = g.last_error ? ` · تنبيه: ${g.last_error}` : '';
+          gMeta.textContent = `${reqPart} · تفريغ صوتي: ${fmtInt(g.whisper_requests || 0)}${errPart}`;
+        }
+      }
+    }
+
     async function loadStats() {
       try {
         const data = await apiAdminRequest('admin_get_stats');
@@ -3333,7 +3549,34 @@
         document.getElementById('stat-tool-motion').textContent = usage.motion_ai || 0;
         document.getElementById('stat-tool-video').textContent = usage.video || 0;
         document.getElementById('stat-tool-total').textContent = data.usage?.total || 0;
-      } catch (_) {}
+        if (data.quota) renderProviderQuotaMonitor(data.quota);
+      } catch (err) {
+        console.warn('[Admin] loadStats failed:', err);
+      }
+    }
+
+    async function runLiveQuotaProbe() {
+      const btn = document.getElementById('btn-live-quota-probe');
+      const oldHtml = btn ? btn.innerHTML : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-[11px]"></i><span>جاري الفحص الحي…</span>';
+      }
+      try {
+        const res = await apiAdminRequest('admin_check_provider_quotas');
+        if (res.quota) renderProviderQuotaMonitor(res.quota);
+        const groqMsg = res.probes?.groq?.message || '';
+        const cfMsg = res.probes?.cloudflare_ai?.message || '';
+        const hasIssue = (res.probes?.groq && !res.probes.groq.ok) || (res.probes?.cloudflare_ai && !res.probes.cloudflare_ai.ok);
+        showToast([groqMsg, cfMsg].filter(Boolean).join(' | ') || 'اكتمل الفحص الحي.', hasIssue ? 'warning' : 'success');
+      } catch (err) {
+        showToast(err?.message || 'تعذر إجراء الفحص الحي. تأكد من نشر تحديث Worker.', 'error');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = oldHtml;
+        }
+      }
     }
 
     async function loadAuditLogs() {
