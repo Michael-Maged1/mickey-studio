@@ -866,14 +866,14 @@
                   <span class="w-8 h-8 rounded-xl bg-cyan-500/15 text-cyan-400 flex items-center justify-center text-sm"><i class="fa-solid fa-microchip"></i></span>
                   <div>
                     <div class="text-xs font-bold text-white">Cloudflare Workers AI</div>
-                    <div class="text-[10px] text-zinc-400">الحد اليومي: 10,000 Neurons (~214 د صوت)</div>
+                    <div class="text-[10px] text-zinc-400">الحد اليومي: 10,000 وحدة ذكاء اصطناعي (~214 د صوت)</div>
                   </div>
                 </div>
                 <span id="quota-cf-ai-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">جاري القراءة</span>
               </div>
               <div class="flex items-baseline justify-between text-xs font-mono">
-                <span class="text-zinc-400">تقدير اليوم: <strong id="quota-cf-ai-used" class="text-white text-sm">0</strong> N</span>
-                <span class="text-cyan-300">متبقي: <strong id="quota-cf-ai-remaining">10,000</strong> N</span>
+                <span class="text-zinc-400">تقدير اليوم: <strong id="quota-cf-ai-used" class="text-white text-sm">0</strong> <span class="font-sans text-[11px]">وحدة</span></span>
+                <span class="text-cyan-300">متبقي: <strong id="quota-cf-ai-remaining">10,000</strong> <span class="font-sans text-[11px]">وحدة</span></span>
               </div>
               <div class="h-2 w-full rounded-full bg-white/5 overflow-hidden">
                 <div id="quota-cf-ai-bar" class="h-full rounded-full bg-gradient-to-l from-emerald-400 to-cyan-400 transition-all duration-300" style="width: 0%"></div>
@@ -936,6 +936,44 @@
               <span class="text-[11px] text-zinc-400">الإجمالي اليومي</span>
               <div class="text-xl font-bold font-mono text-white" id="stat-tool-total">0</div>
             </div>
+          </div>
+        </div>
+
+        <!-- Top 10 Heavy Consumers Today -->
+        <div class="p-5 sm:p-6 rounded-3xl border border-amber-500/20 bg-[#121216] space-y-4 shadow-xl">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/5">
+            <div>
+              <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                <i class="fa-solid fa-ranking-star text-amber-400"></i>
+                <span>أكثر 10 مستخدمين استهلاكاً اليوم (Top 10 Consumers)</span>
+              </h3>
+              <p class="text-[11px] text-zinc-400 mt-0.5">مرتّبون من الأعلى استهلاكاً إلى الأقل مع تفصيل كل أداة وأزرار فورية لتحديد حدود يومية أو الحظر</p>
+            </div>
+            <button type="button" onclick="loadStats()" class="px-3 py-1.5 rounded-xl border border-white/10 hover:border-white/20 bg-white/5 text-xs text-zinc-300 hover:text-white transition flex items-center gap-1.5 cursor-pointer shrink-0">
+              <i class="fa-solid fa-rotate-right text-[10px]"></i>
+              <span>تحديث القائمة</span>
+            </button>
+          </div>
+
+          <div class="overflow-x-auto rounded-2xl border border-white/5">
+            <table class="w-full text-right text-xs">
+              <thead class="bg-white/[0.02] text-zinc-400 border-b border-white/5 font-semibold">
+                <tr>
+                  <th class="py-2.5 px-3 w-14">الترتيب</th>
+                  <th class="py-2.5 px-3">المستخدم (البريد الإلكتروني)</th>
+                  <th class="py-2.5 px-3">الإجمالي اليوم</th>
+                  <th class="py-2.5 px-3">تفصيل الاستهلاك (Worker / Groq / أدوات)</th>
+                  <th class="py-2.5 px-3 text-left">إجراءات فورية</th>
+                </tr>
+              </thead>
+              <tbody id="top-consumers-table-body" class="divide-y divide-white/5 text-[11px]">
+                <tr>
+                  <td colspan="5" class="py-8 text-center text-zinc-500">
+                    <i class="fa-solid fa-spinner fa-spin text-amber-400 ml-2"></i> جاري تحميل أكثر المستخدمين استهلاكاً…
+                  </td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </div>
 
@@ -2947,6 +2985,7 @@
             showToast('تمت إعادة تفعيل الحساب بنجاح.', 'success');
             closeModal('modal-ban-user');
             loadUsers();
+            loadStats();
           } catch (e) { showToast(e.message, 'error'); }
         };
       } else {
@@ -2961,6 +3000,7 @@
             showToast('تم إيقاف الحساب بنجاح. سيتم رفض أي طلب من الموقع أو الإضافة فورياً.', 'success');
             closeModal('modal-ban-user');
             loadUsers();
+            loadStats();
           } catch (e) { showToast(e.message, 'error'); }
         };
       }
@@ -2997,6 +3037,7 @@
           showToast('تم حفظ الحدود المخصصة بنجاح.', 'success');
           closeModal('modal-limit-overrides');
           loadUsers();
+          loadStats();
         } catch (e) { showToast(e.message, 'error'); }
       };
       modal.classList.remove('hidden');
@@ -3465,7 +3506,7 @@
       document.getElementById('quota-cf-worker-remaining').textContent = fmtInt(w.remaining_estimate ?? Math.max(0, wLimit - wUsed));
       const wBar = document.getElementById('quota-cf-worker-bar');
       if (wBar) {
-        wBar.style.width = `${wPct}%`;
+        wBar.style.width = `${wUsed > 0 ? Math.max(2, wPct) : 0}%`;
         wBar.className = `h-full rounded-full transition-all duration-300 ${wPct >= 90 ? 'bg-rose-500' : wPct >= 70 ? 'bg-amber-400' : 'bg-gradient-to-l from-cyan-400 to-emerald-400'}`;
       }
       setBadgeState(
@@ -3485,7 +3526,7 @@
       document.getElementById('quota-cf-ai-remaining').textContent = fmtInt(ai.remaining_neurons_estimate ?? (ai.quota_exceeded ? 0 : Math.max(0, aiLimit - aiUsed)));
       const aiBar = document.getElementById('quota-cf-ai-bar');
       if (aiBar) {
-        aiBar.style.width = `${aiPct}%`;
+        aiBar.style.width = `${aiUsed > 0 || ai.quota_exceeded ? Math.max(2, aiPct) : 0}%`;
         aiBar.className = `h-full rounded-full transition-all duration-300 ${ai.quota_exceeded || aiPct >= 90 ? 'bg-rose-500' : aiPct >= 70 ? 'bg-amber-400' : 'bg-gradient-to-l from-emerald-400 to-cyan-400'}`;
       }
       const aiBadge = document.getElementById('quota-cf-ai-badge');
@@ -3496,12 +3537,14 @@
 
       const aiMeta = document.getElementById('quota-cf-ai-meta');
       if (aiMeta) {
+        const remUnits = Number(ai.remaining_neurons_estimate ?? (ai.quota_exceeded ? 0 : Math.max(0, aiLimit - aiUsed)));
+        const remAudioMins = Math.floor(remUnits / 46.63);
         if (ai.quota_exceeded) {
-          aiMeta.innerHTML = `<span class="text-rose-300 font-semibold">تم تجاوز حصة 10,000 Neurons المجانية اليوم — يُعاد شحنها عند 00:00 UTC.</span>`;
+          aiMeta.innerHTML = `<span class="text-rose-300 font-semibold">تم تجاوز حصة 10,000 وحدة المجانية اليوم — يُعاد شحنها عند 00:00 UTC.</span>`;
         } else if (ai.last_error) {
           aiMeta.textContent = `آخر تنبيه (${fmtInt(ai.requests || 0)} عملية AI): ${ai.last_error}`;
         } else {
-          aiMeta.textContent = `عدد عمليات AI اليوم: ${fmtInt(ai.requests || 0)}${ai.last_model ? ' · آخر نموذج: ' + ai.last_model : ''}`;
+          aiMeta.textContent = `المتبقي يكفي ~${fmtInt(remAudioMins)} دقيقة تفريغ احتياطي · عمليات اليوم: ${fmtInt(ai.requests || 0)}`;
         }
       }
 
@@ -3514,7 +3557,7 @@
       document.getElementById('quota-groq-audio-remaining').textContent = fmtAudioDuration(g.audio_remaining_seconds_est ?? Math.max(0, gAudioLimit - gAudioUsed));
       const gBar = document.getElementById('quota-groq-bar');
       if (gBar) {
-        gBar.style.width = `${Math.min(100, gAudioPct)}%`;
+        gBar.style.width = `${gAudioUsed > 0 || g.rate_limited ? Math.max(2, Math.min(100, gAudioPct)) : 0}%`;
         gBar.className = `h-full rounded-full transition-all duration-300 ${g.rate_limited || gAudioPct >= 90 ? 'bg-rose-500' : gAudioPct >= 75 ? 'bg-amber-400' : 'bg-gradient-to-l from-fuchsia-400 to-purple-500'}`;
       }
       const gBadge = document.getElementById('quota-groq-badge');
@@ -3539,6 +3582,83 @@
       }
     }
 
+    function renderTopConsumers(topUsers) {
+      const tbody = document.getElementById('top-consumers-table-body');
+      if (!tbody) return;
+      const list = Array.isArray(topUsers) ? topUsers : [];
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-zinc-500">لا يوجد استهلاك مسجل للمستخدمين حتى الآن اليوم — سيظهر هنا تلقائياً أكثر 10 مستخدمين استهلاكاً بمجرد تنفيذ أي عملية جديدة.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.slice(0, 10).map((item, idx) => {
+        const rank = idx + 1;
+        const matched = (allUsers || []).find(u => u.uid === item.uid);
+        const email = item.email || matched?.email || 'حساب بدون بريد';
+        const isBanned = matched ? (matched.status === 'banned' || matched.status === 'suspended') : false;
+        const isOwner = String(email).trim().toLowerCase() === ADMIN_BOOTSTRAP_EMAIL;
+        const ov = matched?.limitOverrides || {};
+        const hasOverrides = Object.keys(ov).some(k => Number(ov[k]) > 0);
+        const byTool = item.by_tool || {};
+
+        const rankStyle = rank === 1
+          ? 'bg-amber-500/20 text-amber-300 border-amber-400/40'
+          : rank === 2
+            ? 'bg-zinc-300/15 text-zinc-200 border-zinc-300/30'
+            : rank === 3
+              ? 'bg-orange-500/20 text-orange-300 border-orange-400/35'
+              : 'bg-white/5 text-zinc-400 border-white/10';
+
+        const chips = [];
+        if (Number(byTool.transcription || 0) > 0) {
+          const audTxt = Number(item.groq_audio_sec || 0) > 0 ? ` (${fmtAudioDuration(item.groq_audio_sec)})` : '';
+          chips.push(`<span class="px-2 py-0.5 rounded-lg bg-purple-500/15 border border-purple-500/25 text-purple-300">تفريغ/Groq: <b>${fmtInt(byTool.transcription)}</b>${audTxt}</span>`);
+        }
+        if (Number(byTool.images || 0) > 0) chips.push(`<span class="px-2 py-0.5 rounded-lg bg-cyan-500/15 border border-cyan-500/25 text-cyan-300">صور: <b>${fmtInt(byTool.images)}</b></span>`);
+        if (Number(byTool.voice || 0) > 0) chips.push(`<span class="px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-500/25 text-emerald-300">صوت: <b>${fmtInt(byTool.voice)}</b></span>`);
+        if (Number(byTool.motion_ai || 0) > 0) chips.push(`<span class="px-2 py-0.5 rounded-lg bg-amber-500/15 border border-amber-500/25 text-amber-300">موشن: <b>${fmtInt(byTool.motion_ai)}</b></span>`);
+        if (Number(byTool.video || 0) > 0) chips.push(`<span class="px-2 py-0.5 rounded-lg bg-pink-500/15 border border-pink-500/25 text-pink-300">فيديو: <b>${fmtInt(byTool.video)}</b></span>`);
+        if (!chips.length) chips.push(`<span class="text-zinc-500">طلبات Worker عامة</span>`);
+
+        const safeUidAttr = escapeHtml(item.uid || '');
+        const safeEmailJs = String(email).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+
+        const actionsHtml = isOwner
+          ? `<span class="text-[10px] text-amber-300/80 font-semibold">حساب المالك</span>`
+          : `<div class="flex items-center justify-end gap-1.5 flex-wrap">
+              <button type="button" onclick="openOverridesModal('${safeUidAttr}', '${safeEmailJs}')" class="px-2.5 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-300 font-semibold transition cursor-pointer" title="تحديد حد استخدام يومي مخصص لهذا المستخدم">
+                <i class="fa-solid fa-sliders ml-1"></i>حدود يومية
+              </button>
+              <button type="button" onclick="openBanModal('${safeUidAttr}', '${safeEmailJs}', '${isBanned ? 'unban' : 'ban'}')" class="px-2.5 py-1 rounded-lg ${isBanned ? 'bg-emerald-500/15 hover:bg-emerald-500/25 border-emerald-500/30 text-emerald-300' : 'bg-rose-500/15 hover:bg-rose-500/25 border-rose-500/30 text-rose-300'} border font-semibold transition cursor-pointer" title="${isBanned ? 'إلغاء حظر الحساب' : 'حظر المستخدم فوراً من الاستهلاك'}">
+                <i class="fa-solid ${isBanned ? 'fa-unlock' : 'fa-ban'} ml-1"></i>${isBanned ? 'فك الحظر' : 'حظر'}
+              </button>
+            </div>`;
+
+        return `
+          <tr class="hover:bg-white/[0.02] transition">
+            <td class="py-3 px-3">
+              <span class="inline-flex items-center justify-center w-7 h-7 rounded-xl border font-mono font-bold text-xs ${rankStyle}">#${rank}</span>
+            </td>
+            <td class="py-3 px-3">
+              <div class="font-mono text-white font-semibold" dir="ltr">${escapeHtml(email)}</div>
+              <div class="flex items-center gap-1.5 mt-1 flex-wrap">
+                <span class="text-[10px] text-zinc-500 font-mono">${escapeHtml(String(item.uid || '').slice(0, 10))}…</span>
+                ${isBanned ? '<span class="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 text-[9px] font-bold">محظور</span>' : ''}
+                ${hasOverrides ? '<span class="px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 text-[9px] font-bold">عليه حدود يومية</span>' : ''}
+              </div>
+            </td>
+            <td class="py-3 px-3">
+              <div class="text-sm font-mono font-bold text-amber-300">${fmtInt(item.total || 0)} <span class="text-[10px] font-sans text-zinc-400">عملية</span></div>
+            </td>
+            <td class="py-3 px-3">
+              <div class="flex flex-wrap gap-1.5">${chips.join('')}</div>
+            </td>
+            <td class="py-3 px-3 text-left">${actionsHtml}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
     async function loadStats() {
       try {
         const data = await apiAdminRequest('admin_get_stats');
@@ -3550,6 +3670,7 @@
         document.getElementById('stat-tool-video').textContent = usage.video || 0;
         document.getElementById('stat-tool-total').textContent = data.usage?.total || 0;
         if (data.quota) renderProviderQuotaMonitor(data.quota);
+        renderTopConsumers(data.top_consumers || []);
       } catch (err) {
         console.warn('[Admin] loadStats failed:', err);
       }
