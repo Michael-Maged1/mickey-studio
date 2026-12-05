@@ -1,5 +1,4 @@
 const FIREBASE_PROJECT = 'mickey-gemini-studio';
-const DEFAULT_FIREBASE_API_KEY = 'AIzaSyAbwmXwJkb5nl2sUDCZ0ing_cWs0lbYAWg';
 const ADMIN_EMAIL = 'michaelmagednew@gmail.com';
 const GEMINI_TTS_MODEL = 'gemini-3.8-flash-tts';
 
@@ -161,7 +160,7 @@ async function generateFluxImage(ctx) {
 
 function fail(status, publicMessage) { const e = new Error(publicMessage); e.status = status; e.publicMessage = publicMessage; throw e; }
 function nowIso() { return new Date().toISOString(); }
-function envFirebaseKey(env) { return env.FIREBASE_WEB_API_KEY || DEFAULT_FIREBASE_API_KEY; }
+function envFirebaseKey(env) { return env.FIREBASE_WEB_API_KEY || ''; }
 
 async function readJson(response) { return response.json().catch(() => ({})); }
 async function firebaseLookup(token, env) {
