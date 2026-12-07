@@ -39,7 +39,7 @@ $generationAccess = null;
 if ($action === 'consume_generation' || in_array($action, ['generate_image', 'enhance_prompt', 'refine_voiceover', 'generate_tts', 'transcribe_audio', 'generate_motion_scene'], true)) {
     $generationAccess = enforceGenerationAccess($action === 'consume_generation' ? ($postData['tool'] ?? 'tool') : $action, (int)($postData['count'] ?? 1), $action, (string)($postData['idToken'] ?? ''));
 }
-if (in_array($action, ['list_api_keys', 'revoke_api_key'], true)) {
+if (in_array($action, ['generate_api_key', 'list_api_keys', 'revoke_api_key'], true)) {
     requireAdminUser();
 }
 
@@ -1968,15 +1968,12 @@ function enforceGenerationAccess($tool, $count = 1, $action = '', $providedToken
 function validateRequestApiKey() {
     $authHeader = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '';
     $xApiKey    = $_SERVER['HTTP_X_API_KEY'] ?? '';
-    $paramKey   = $_GET['api_key'] ?? $_POST['api_key'] ?? null;
 
     $token = '';
     if (!empty($authHeader) && preg_match('/Bearer\s+(mk_[a-zA-Z0-9_\-]+)/', $authHeader, $matches)) {
         $token = $matches[1];
     } elseif (!empty($xApiKey)) {
         $token = trim($xApiKey);
-    } elseif (!empty($paramKey)) {
-        $token = trim($paramKey);
     }
 
     if (empty($token)) {
@@ -1988,7 +1985,7 @@ function validateRequestApiKey() {
         $keysData = json_decode(file_get_contents($keysFile), true) ?: [];
         $found = false;
         foreach ($keysData as &$entry) {
-            if ($entry['key'] === $token) {
+            if (!empty($entry['key']) && hash_equals((string)$entry['key'], $token)) {
                 if (($entry['status'] ?? 'active') === 'revoked') {
                     header('Content-Type: application/json; charset=utf-8');
                     http_response_code(403);
@@ -2008,8 +2005,12 @@ function validateRequestApiKey() {
         }
     }
 
+    // Never accept unregistered mk_ keys
     if (str_starts_with($token, 'mk_')) {
-        $GLOBALS['IS_VALID_API_KEY'] = true;
+        header('Content-Type: application/json; charset=utf-8');
+        http_response_code(403);
+        echo json_encode(['success' => false, 'error' => 'مفتاح API غير صالح أو غير مسجل في النظام.'], JSON_UNESCAPED_UNICODE);
+        exit();
     }
 
     return true;
@@ -2117,7 +2118,7 @@ function handleApiDocs() {
         'version'     => '3.7.0',
         'description' => 'واجهة برمجة تطبيقات شاملة للذكاء الاصطناعي: تفريغ وتحليل الصوت، توليد الصور، والتعليق الصوتي.',
         'base_url'    => $baseUrl,
-        'auth_format' => 'Authorization: Bearer mk_live_YOUR_KEY أو ?api_key=mk_live_YOUR_KEY',
+        'auth_format' => 'Authorization: Bearer mk_live_YOUR_KEY',
         'endpoints'   => [
             [
                 'action'      => 'transcribe_audio',
