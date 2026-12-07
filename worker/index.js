@@ -210,7 +210,7 @@ async function authenticate(ctx, adminOnly = false) {
   };
 }
 function bearer(request) { const value = request.headers.get('Authorization') || ''; return value.match(/^Bearer\s+(.+)$/i)?.[1]?.trim() || ''; }
-function apiToken(ctx) { return bearer(ctx.request) || ctx.request.headers.get('X-API-Key') || ctx.url.searchParams.get('api_key') || ''; }
+function apiToken(ctx) { return bearer(ctx.request) || ctx.request.headers.get('X-API-Key') || ''; }
 
 async function enforceGenerationAccess(ctx) {
   const action = ctx.action;

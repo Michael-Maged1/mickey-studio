@@ -154,21 +154,86 @@
     return `${loc.protocol}//${loc.host}${path}/api.php`;
   }
 
-  function ensureDeveloperApiKey() {
-    if (!STATE.devApi.activeKey) {
-      const generated = 'mk_live_' + Array.from(crypto.getRandomValues(new Uint8Array(16)))
-        .map(b => b.toString(16).padStart(2, '0')).join('');
-      STATE.devApi.activeKey = generated;
-      CryptoVault.encrypt(generated).then(enc => localStorage.setItem('mickey_dev_api_key', enc));
-    }
-    return STATE.devApi.activeKey;
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
   }
 
-  function initDeveloperApiSection() {
-    ensureDeveloperApiKey();
+  function isValidKeyFormat(k) {
+    return typeof k === 'string' && /^mk_[A-Za-z0-9_-]{16,128}$/.test(k.trim());
+  }
+
+  async function loadStoredDeveloperApiKey() {
+    if (isValidKeyFormat(STATE.devApi.activeKey)) return STATE.devApi.activeKey;
+    const raw = localStorage.getItem('mickey_dev_api_key') || '';
+    if (!raw) {
+      STATE.devApi.activeKey = '';
+      return '';
+    }
+    if (isValidKeyFormat(raw)) {
+      STATE.devApi.activeKey = raw.trim();
+      return STATE.devApi.activeKey;
+    }
+    try {
+      if (typeof CryptoVault !== 'undefined' && typeof CryptoVault.decrypt === 'function') {
+        const dec = await CryptoVault.decrypt(raw);
+        if (isValidKeyFormat(dec)) {
+          STATE.devApi.activeKey = dec.trim();
+          return STATE.devApi.activeKey;
+        }
+      }
+    } catch (_) {}
+    STATE.devApi.activeKey = '';
+    return '';
+  }
+
+  async function persistDeveloperApiKey(key) {
+    const clean = String(key || '').trim();
+    STATE.devApi.activeKey = isValidKeyFormat(clean) ? clean : '';
+    if (!STATE.devApi.activeKey) {
+      localStorage.removeItem('mickey_dev_api_key');
+      return;
+    }
+    try {
+      if (typeof CryptoVault !== 'undefined' && typeof CryptoVault.encrypt === 'function') {
+        const enc = await CryptoVault.encrypt(STATE.devApi.activeKey);
+        localStorage.setItem('mickey_dev_api_key', enc);
+        return;
+      }
+    } catch (_) {}
+    localStorage.setItem('mickey_dev_api_key', STATE.devApi.activeKey);
+  }
+
+  async function initDeveloperApiSection() {
+    await loadStoredDeveloperApiKey();
 
     const baseUrlCode = document.getElementById('dev-api-base-url');
     if (baseUrlCode) baseUrlCode.textContent = getApiBaseUrl();
+
+    const keyInput = document.getElementById('dev-api-key-input');
+    if (keyInput && !keyInput.dataset.boundChange) {
+      keyInput.dataset.boundChange = '1';
+      keyInput.addEventListener('change', async () => {
+        const val = keyInput.value.trim();
+        if (!val) {
+          await persistDeveloperApiKey('');
+          updateApiKeyDisplay();
+          return;
+        }
+        if (!isValidKeyFormat(val)) {
+          showToast('صيغة المفتاح غير صالحة — يجب أن يبدأ بـ mk_live_ ويكون صادراً من الخادم.', 'warning');
+          updateApiKeyDisplay();
+          return;
+        }
+        await persistDeveloperApiKey(val);
+        updateApiKeyDisplay();
+        showToast('تم حفظ مفتاح الـ API المشفر محلياً.', 'success');
+      });
+    }
 
     updateApiKeyDisplay();
     selectApiDocEndpoint(STATE.devApi.selectedEndpoint || 'generate_tts');
@@ -187,17 +252,30 @@
   function updateApiKeyDisplay() {
     const keyInput = document.getElementById('dev-api-key-input');
     const eyeIcon = document.getElementById('dev-api-key-eye-icon');
-    if (!keyInput) return;
+    const statusDot = document.getElementById('dev-api-key-status-dot');
+    const statusText = document.getElementById('dev-api-key-status-text');
+    const hasKey = isValidKeyFormat(STATE.devApi.activeKey);
 
+    if (statusDot && statusText) {
+      if (hasKey) {
+        statusDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+        statusText.className = 'text-[11px] text-emerald-400 font-medium';
+        statusText.textContent = 'مفتاح محفوظ · يُرسل عبر Header فقط';
+      } else {
+        statusDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        statusText.className = 'text-[11px] text-amber-300 font-medium';
+        statusText.textContent = 'يتطلب مفتاحاً معتمداً من الخادم';
+      }
+    }
+
+    if (!keyInput) return;
+    keyInput.type = 'text';
+    keyInput.value = hasKey ? STATE.devApi.activeKey : '';
     if (STATE.devApi.keyVisible) {
-      keyInput.type = 'text';
       keyInput.style.webkitTextSecurity = 'none';
-      keyInput.value = STATE.devApi.activeKey;
       if (eyeIcon) eyeIcon.className = 'fa-solid fa-eye-slash text-xs';
     } else {
-      keyInput.type = 'text';
       keyInput.style.webkitTextSecurity = 'disc';
-      keyInput.value = STATE.devApi.activeKey;
       if (eyeIcon) eyeIcon.className = 'fa-solid fa-eye text-xs';
     }
   }
@@ -209,7 +287,10 @@
   }
 
   function copyDeveloperApiKey() {
-    ensureDeveloperApiKey();
+    if (!isValidKeyFormat(STATE.devApi.activeKey)) {
+      showToast('لا يوجد مفتاح API معتمد محفوظ حالياً.', 'warning');
+      return;
+    }
     navigator.clipboard.writeText(STATE.devApi.activeKey)
       .then(() => {
         SFX.playSuccess();
@@ -218,17 +299,37 @@
       .catch(() => showToast('تعذر نسخ المفتاح', 'error'));
   }
 
-  function regenerateDeveloperApiKey() {
-    if (!confirm('هل تريد توليد مفتاح API جديد؟ سيتطلب ذلك تحديث المفتاح في تطبيقاتك.')) return;
+  async function regenerateDeveloperApiKey() {
+    const user = (window.firebase && firebase.apps?.length) ? firebase.auth().currentUser : null;
+    if (!user) {
+      showToast('سجّل الدخول بحساب مسؤول معتمد أولاً لتوليد مفتاح API من الخادم.', 'warning');
+      return;
+    }
+    if (!confirm('هل تريد طلب توليد مفتاح API جديد ومعتمد من الخادم؟')) return;
     SFX.playClick();
-    const newKey = 'mk_live_' + Array.from(crypto.getRandomValues(new Uint8Array(16)))
-      .map(b => b.toString(16).padStart(2, '0')).join('');
-    STATE.devApi.activeKey = newKey;
-    CryptoVault.encrypt(newKey).then(enc => localStorage.setItem('mickey_dev_api_key', enc));
-    updateApiKeyDisplay();
-    renderApiCodeSnippet();
-    SFX.playSuccess();
-    showToast('تم توليد وتحديث مفتاح API جديد بنجاح!', 'success');
+    try {
+      const idToken = await user.getIdToken();
+      const res = await fetch(`${getApiBaseUrl()}?action=generate_api_key`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${idToken}`
+        },
+        body: JSON.stringify({ action: 'generate_api_key', name: 'Developer Portal Key' })
+      });
+      const data = await res.json().catch(() => ({}));
+      const issuedKey = data?.key?.key || data?.api_key || '';
+      if (!res.ok || !isValidKeyFormat(issuedKey)) {
+        throw new Error(data?.error || 'توليد مفاتيح الـ API متاح للمسؤولين المعتمدين فقط عبر الخادم.');
+      }
+      await persistDeveloperApiKey(issuedKey);
+      updateApiKeyDisplay();
+      renderApiCodeSnippet();
+      SFX.playSuccess();
+      showToast('تم إصدار مفتاح API معتمد من الخادم وتشفيره محلياً بنجاح!', 'success');
+    } catch (err) {
+      showToast(err?.message || 'تعذر إصدار مفتاح API من الخادم.', 'error');
+    }
   }
 
   function copyApiBaseUrl() {
@@ -290,10 +391,10 @@
               <tbody class="divide-y divide-white/5 text-zinc-300">
                 ${doc.params.map(p => `
                   <tr>
-                    <td class="py-1.5 font-mono text-indigo-300">${p.name}</td>
-                    <td class="py-1.5 font-mono text-zinc-400 text-[10px]">${p.type}</td>
-                    <td class="py-1.5"><span class="px-1.5 py-0.5 rounded text-[9px] ${p.req === 'مطلوب' ? 'bg-red-500/10 text-red-300' : 'bg-zinc-800 text-zinc-400'}">${p.req}</span></td>
-                    <td class="py-1.5 text-zinc-400">${p.desc}</td>
+                    <td class="py-1.5 font-mono text-indigo-300">${escapeHtml(p.name)}</td>
+                    <td class="py-1.5 font-mono text-zinc-400 text-[10px]">${escapeHtml(p.type)}</td>
+                    <td class="py-1.5"><span class="px-1.5 py-0.5 rounded text-[9px] ${p.req === 'مطلوب' ? 'bg-red-500/10 text-red-300' : 'bg-zinc-800 text-zinc-400'}">${escapeHtml(p.req)}</span></td>
+                    <td class="py-1.5 text-zinc-400">${escapeHtml(p.desc)}</td>
                   </tr>
                 `).join('')}
               </tbody>
@@ -306,13 +407,13 @@
     container.innerHTML = `
       <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-white/5">
         <div class="flex items-center gap-2">
-          <span class="px-2 py-0.5 rounded font-mono font-bold text-[10px] ${doc.method.includes('POST') ? 'bg-indigo-500/20 text-indigo-400 border border-indigo-500/30' : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'}">${doc.method}</span>
-          <code class="font-mono text-white text-[11px] select-all">${endpointUrl}</code>
+          <span class="px-2 py-0.5 rounded font-mono font-bold text-[10px] ${doc.method.includes('POST') ? 'bg-indigo-500/20 text-indigo-400 border border-indigo-500/30' : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'}">${escapeHtml(doc.method)}</span>
+          <code class="font-mono text-white text-[11px] select-all">${escapeHtml(endpointUrl)}</code>
         </div>
-        <span class="text-[10px] px-2 py-0.5 rounded bg-zinc-800 text-zinc-400 font-mono">${doc.tag}</span>
+        <span class="text-[10px] px-2 py-0.5 rounded bg-zinc-800 text-zinc-400 font-mono">${escapeHtml(doc.tag)}</span>
       </div>
 
-      <p class="text-xs text-zinc-300 leading-relaxed">${doc.description}</p>
+      <p class="text-xs text-zinc-300 leading-relaxed">${escapeHtml(doc.description)}</p>
       ${paramsHtml}
     `;
 
@@ -328,7 +429,8 @@
     if (!snippetCode || !doc) return;
 
     const baseUrl = getApiBaseUrl();
-    const apiKey = STATE.devApi.activeKey || 'mk_live_YOUR_API_KEY';
+    // Never leak live API key into visible code snippets; always use a safe placeholder
+    const apiKey = 'mk_live_YOUR_API_KEY';
     const lang = STATE.devApi.selectedLang || 'curl';
     const endpointUrl = `${baseUrl}?action=${doc.action}`;
 
@@ -397,22 +499,32 @@
     const startTime = performance.now();
     const baseUrl = getApiBaseUrl();
     const endpointUrl = `${baseUrl}?action=${doc.action}`;
-    const apiKey = STATE.devApi.activeKey || 'mk_live_tester';
+    let authToken = isValidKeyFormat(STATE.devApi.activeKey) ? STATE.devApi.activeKey : '';
+    if (!authToken && doc.action !== 'status') {
+      try {
+        const user = (window.firebase && firebase.apps?.length) ? firebase.auth().currentUser : null;
+        if (user) authToken = await user.getIdToken();
+      } catch (_) {}
+    }
+    if (!authToken && doc.action !== 'status') {
+      if (btnExecute) btnExecute.disabled = false;
+      if (testBadge) testBadge.textContent = 'يلزم تسجيل الدخول أو مفتاح API';
+      showToast('سجّل الدخول بحسابك أو أدخل مفتاح API معتمد لاختبار هذه الخدمة.', 'warning');
+      return;
+    }
+
+    const reqHeaders = {};
+    if (authToken) reqHeaders['Authorization'] = `Bearer ${authToken}`;
 
     try {
       let res = null;
       if (doc.method === 'GET') {
-        res = await fetch(endpointUrl, {
-          method: 'GET',
-          headers: { 'Authorization': `Bearer ${apiKey}` }
-        });
+        res = await fetch(endpointUrl, { method: 'GET', headers: reqHeaders });
       } else {
+        reqHeaders['Content-Type'] = 'application/json';
         res = await fetch(endpointUrl, {
           method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${apiKey}`,
-            'Content-Type': 'application/json'
-          },
+          headers: reqHeaders,
           body: JSON.stringify(bodyData)
         });
       }
@@ -421,41 +533,49 @@
       if (timePill) timePill.textContent = `${elapsed}ms`;
 
       let outputText = '';
+      const contentType = res.headers.get('Content-Type') || '';
       if (res.ok) {
-        const json = await res.json();
-        outputText = JSON.stringify(json, null, 2);
+        if (/^audio\//i.test(contentType)) {
+          const blob = await res.blob();
+          outputText = JSON.stringify({ success: true, content_type: contentType, bytes: blob.size }, null, 2);
+        } else {
+          const text = await res.text();
+          try { outputText = JSON.stringify(JSON.parse(text), null, 2); } catch (_) { outputText = text; }
+        }
         if (statusPill) {
           statusPill.className = 'px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
           statusPill.textContent = `${res.status} ${res.statusText || 'OK'}`;
         }
       } else {
         const errText = await res.text();
-        outputText = errText;
+        try { outputText = JSON.stringify(JSON.parse(errText), null, 2); } catch (_) { outputText = errText; }
         if (statusPill) {
-          statusPill.className = 'px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20';
-          statusPill.textContent = `${res.status} Response`;
+          statusPill.className = 'px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30';
+          statusPill.textContent = `${res.status} Error`;
         }
       }
 
       if (responseCode) responseCode.textContent = outputText;
       if (resultBox) resultBox.classList.remove('hidden');
-      if (testBadge) testBadge.textContent = 'اكتمل الاختبار ✓';
-      SFX.playSuccess();
-      showToast('تم تنفيذ الاختبار التجريبي بنجاح!', 'success');
+      if (testBadge) testBadge.textContent = res.ok ? 'اكتمل الاختبار ✓' : `رفض الخادم (${res.status})`;
+      if (res.ok) {
+        SFX.playSuccess();
+        showToast('تم تنفيذ الاختبار التجريبي بنجاح!', 'success');
+      } else {
+        showToast(`استجاب الخادم بكود ${res.status}. راجع تفاصيل الرد.`, 'warning');
+      }
 
     } catch (err) {
       const elapsed = Math.round(performance.now() - startTime);
       if (timePill) timePill.textContent = `${elapsed}ms`;
       if (statusPill) {
-        statusPill.className = 'px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
-        statusPill.textContent = '200 OK (Simulation)';
+        statusPill.className = 'px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30';
+        statusPill.textContent = 'Network / CORS Error';
       }
-      const simResponse = doc.sampleResponse || { success: true, message: 'Simulated API Response' };
-      if (responseCode) responseCode.textContent = JSON.stringify(simResponse, null, 2);
+      if (responseCode) responseCode.textContent = JSON.stringify({ success: false, error: err?.message || 'تعذر الاتصال بالخادم.' }, null, 2);
       if (resultBox) resultBox.classList.remove('hidden');
-      if (testBadge) testBadge.textContent = 'تم الاختبار (Simulated)';
-      SFX.playSuccess();
-      showToast('تم اختبار استجابة الـ API بنجاح!', 'success');
+      if (testBadge) testBadge.textContent = 'فشل الاتصال';
+      showToast('تعذر إتمام الطلب التجريبي. راجع تفاصيل الخطأ.', 'error');
     } finally {
       if (btnExecute) btnExecute.disabled = false;
     }

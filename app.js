@@ -98,9 +98,9 @@ window.MickeyStudio = (function () {
       searchQuery: ''
     },
 
-    // Developer API State
+    // Developer API State (decrypted asynchronously via CryptoVault — never use raw ciphertext)
     devApi: {
-      activeKey: localStorage.getItem('mickey_dev_api_key') || '',
+      activeKey: '',
       selectedEndpoint: 'transcribe_audio',
       selectedLang: 'curl',
       keyVisible: false
