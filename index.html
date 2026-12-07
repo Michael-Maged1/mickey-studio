@@ -3608,15 +3608,12 @@
       <div id="account-auth-fields" class="space-y-4">
         
         <!-- Auth Method Tabs -->
-        <div class="grid grid-cols-3 gap-1 bg-[#18181B] p-1 rounded-xl border border-white/5 text-[11px] font-medium">
+        <div class="grid grid-cols-2 gap-1 bg-[#18181B] p-1 rounded-xl border border-white/5 text-[11px] font-medium">
           <button type="button" onclick="MickeyStudio.switchAuthTab('email')" id="auth-tab-email" class="py-1.5 rounded-lg bg-white/10 text-white font-semibold transition">
             <i class="fa-regular fa-envelope ml-1"></i> البريد
           </button>
           <button type="button" onclick="MickeyStudio.switchAuthTab('google')" id="auth-tab-google" class="py-1.5 rounded-lg text-zinc-400 hover:text-white transition">
             <i class="fa-brands fa-google ml-1"></i> Google
-          </button>
-          <button type="button" onclick="MickeyStudio.switchAuthTab('phone')" id="auth-tab-phone" class="py-1.5 rounded-lg text-zinc-400 hover:text-white transition">
-            <i class="fa-solid fa-phone ml-1"></i> الهاتف
           </button>
         </div>
 
@@ -3649,43 +3646,6 @@
             <i class="fa-brands fa-google text-red-400 text-sm"></i>
             <span>المتابعة بحساب Google</span>
           </button>
-        </div>
-
-        <!-- 3. Phone Tab Panel (Phone + Password OR SMS) -->
-        <div id="auth-panel-phone" class="hidden space-y-3">
-          <div>
-            <label class="block text-xs text-zinc-300 font-medium mb-1">رقم الهاتف</label>
-            <input id="account-phone" type="tel" autocomplete="tel" class="w-full bg-[#18181B] border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-400 transition" placeholder="+201xxxxxxxxx أو 01xxxxxxxxx" dir="ltr">
-          </div>
-
-          <div>
-            <label class="block text-xs text-zinc-300 font-medium mb-1">كلمة المرور (للتسجيل والدخول السريع)</label>
-            <input id="account-phone-password" type="password" autocomplete="new-password" data-lpignore="true" minlength="8" class="w-full bg-[#18181B] border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-400 transition" placeholder="8 أحرف أو أرقام على الأقل" dir="ltr">
-          </div>
-
-          <div class="grid grid-cols-2 gap-2 pt-1">
-            <button type="button" onclick="MickeyStudio.signInWithPhonePassword()" class="btn-secondary text-xs py-2 justify-center font-semibold">
-              <i class="fa-solid fa-right-to-bracket ml-1.5"></i> دخول برقم الهاتف
-            </button>
-            <button type="button" onclick="MickeyStudio.createPhonePasswordAccount()" class="btn-primary text-xs py-2 justify-center font-semibold">
-              <i class="fa-solid fa-user-plus ml-1.5"></i> تسجيل برقم الهاتف
-            </button>
-          </div>
-
-          <!-- Optional SMS OTP Fallback -->
-          <div class="border-t border-white/10 pt-3 space-y-2">
-            <div class="text-[11px] text-zinc-400 text-center font-medium">أو التحقق عبر رمز SMS</div>
-            <div id="phone-recaptcha-container"></div>
-            <button type="button" onclick="MickeyStudio.sendPhoneCode()" class="w-full btn-secondary text-xs py-2 justify-center">
-              <i class="fa-solid fa-comment-sms ml-1.5"></i> إرسال رمز التحقق SMS
-            </button>
-            <div id="phone-code-row" class="hidden space-y-2 mt-2">
-              <input id="account-phone-code" type="text" inputmode="numeric" autocomplete="one-time-code" class="w-full bg-[#18181B] border border-white/10 rounded-xl px-3 py-2 text-xs text-white font-mono text-center tracking-widest" placeholder="رمز SMS" dir="ltr">
-              <button type="button" onclick="MickeyStudio.verifyPhoneCode()" class="btn-primary w-full text-xs py-2 justify-center font-semibold">
-                تأكيد رمز SMS والدخول
-              </button>
-            </div>
-          </div>
         </div>
 
       </div>

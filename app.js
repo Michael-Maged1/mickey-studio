@@ -3725,7 +3725,8 @@ window.MickeyStudio = (function () {
   }
 
   function switchAuthTab(tab) {
-    const tabs = ['email', 'google', 'phone'];
+    const tabs = ['email', 'google'];
+    if (!tabs.includes(tab)) tab = 'email';
     tabs.forEach(t => {
       const btn = document.getElementById(`auth-tab-${t}`);
       const panel = document.getElementById(`auth-panel-${t}`);
