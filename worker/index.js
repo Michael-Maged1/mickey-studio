@@ -16,23 +16,26 @@ export default {
       const context = { request, env, url, body, action, headers, executionCtx, rawVideoStream: isBinarySilenceRequest ? request.body : null };
 
       if (url.pathname === '/generate') {
+        context.access = await enforceGenerationAccess(context);
         queueWorkerRequestTelemetry(context, 'images');
         return await generateFluxImage(context);
       }
 
-      if (!['status', 'health', 'api_docs', 'admin_get_stats', 'admin_check_provider_quotas', 'admin_system_health', 'admin_get_audit_logs', 'admin_get_provider_keys'].includes(action)) {
+      if (!['status', 'health', 'api_docs', 'client_error', 'admin_get_stats', 'admin_check_provider_quotas', 'admin_system_health', 'admin_get_audit_logs', 'admin_get_provider_keys'].includes(action)) {
         queueWorkerRequestTelemetry(context, mapActionToToolCategory(action));
       }
 
-      if (['generate_image', 'enhance_prompt', 'refine_voiceover', 'generate_tts', 'transcribe_audio', 'analyze_video_silence', 'detect_viral_clips', 'generate_chapters', 'detect_censor_words', 'consume_generation'].includes(action)) {
+      if (['generate_image', 'generate_text', 'generate_motion_scene', 'motion_ai_generate', 'proofread_captions', 'enhance_prompt', 'refine_voiceover', 'generate_tts', 'transcribe_audio', 'analyze_video_silence', 'detect_viral_clips', 'generate_chapters', 'detect_censor_words', 'consume_generation'].includes(action)) {
         context.access = await enforceGenerationAccess(context);
       }
-      if (['list_api_keys', 'revoke_api_key'].includes(action)) context.account = await authenticate(context, true);
+      if (['list_api_keys', 'revoke_api_key', 'get_gemini_keys', 'get_gemini_key'].includes(action)) context.account = await authenticate(context, true);
 
       switch (action) {
         case 'status':
         case 'health':
           return json({ success: true, status: 'online', health: 'healthy', server: 'Mickey Studio AI Gateway', version: '4.6.0', features: { raw_video_silence_upload: true, pcm_wav_silence_analysis: true, quota_telemetry: true }, endpoints: ['generate_tts', 'enhance_prompt', 'transcribe_audio', 'proofread_captions', 'analyze_video_silence', 'detect_viral_clips', 'generate_chapters', 'detect_censor_words', 'generate_image', 'refine_voiceover'] }, 200, headers);
+        case 'client_error':
+          return json({ success: true }, 200, headers);
         case 'get_gemini_keys': case 'get_gemini_key': return json(await getGeminiKeys(env), 200, headers);
         case 'generate_tts': return await generateTts(context);
         case 'generate_text': return await generateText(context);
@@ -85,9 +88,8 @@ export default {
 
 function corsHeaders(request, env) {
   const origin = request.headers.get('Origin') || '';
-  const configured = (env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
-  const isVercelPreview = /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin);
-  const allowed = configured.includes(origin) || isVercelPreview || /^chrome-extension:\/\/[a-p]{32}$/.test(origin) || /^moz-extension:\/\//.test(origin) || /^uxp:\/\//i.test(origin) || origin === 'null';
+  const configured = (env.ALLOWED_ORIGINS || 'https://mickey-studio-eta.vercel.app').split(',').map(s => s.trim()).filter(Boolean);
+  const allowed = configured.includes(origin) || origin === 'https://mickey-studio-eta.vercel.app' || /^chrome-extension:\/\/[a-p]{32}$/.test(origin) || /^moz-extension:\/\//.test(origin) || /^uxp:\/\//i.test(origin) || origin === 'null';
   const allowOrigin = origin === 'null' ? '*' : (allowed ? origin : (origin ? '' : '*'));
   return {
     'Access-Control-Allow-Origin': allowOrigin,
@@ -1076,9 +1078,13 @@ async function deleteGeminiFile(name, apiKey) {
   } catch (_) {}
 }
 async function proxyMedia(ctx) {
+  await authenticate(ctx, false);
   const target = ctx.url.searchParams.get('url');
   let parsed; try { parsed = new URL(target); } catch { return json({ error: 'رابط غير صالح' }, 400, ctx.headers); }
-  if (!['https:', 'http:'].includes(parsed.protocol) || ['localhost', '127.0.0.1', '::1'].includes(parsed.hostname)) return json({ error: 'رابط غير صالح' }, 400, ctx.headers);
+  const host = (parsed.hostname || '').toLowerCase();
+  const isPrivateHost = !host || host === 'localhost' || host === '::1' || host === '[::1]' || host.endsWith('.local') || host.endsWith('.internal')
+    || /^(127\.|10\.|192\.168\.|169\.254\.|0\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host);
+  if (!['https:', 'http:'].includes(parsed.protocol) || isPrivateHost) return json({ error: 'رابط غير صالح أو محظور' }, 400, ctx.headers);
   const response = await fetch(parsed.href, { headers: { 'User-Agent': 'Mozilla/5.0' }, redirect: 'follow' });
   if (!response.ok) return json({ error: 'تعذر جلب الوسائط' }, 502, ctx.headers);
   const h = new Headers(ctx.headers); h.set('Content-Type', response.headers.get('Content-Type') || 'application/octet-stream');
