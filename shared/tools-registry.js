@@ -424,22 +424,6 @@
         "order": 23
       },
       {
-        "id": "developer-api",
-        "arabicName": "بوابة المطورين (API)",
-        "shortBenefit": "مفاتيح الربط البرمجي السحابي والتوثيق للمبرمجين مجاناً",
-        "icon": "code",
-        "group": "أدوات المشروع",
-        "requires": [],
-        "legacy_id": null,
-        "badge": null,
-        "target": {
-          "ext": null,
-          "site": "section-developer-api"
-        },
-        "availableIn": "site",
-        "order": 24
-      },
-      {
         "id": "jobs-queue",
         "arabicName": "المهام والعمليات الجارية",
         "shortBenefit": "متابعة قائمة التوليدات ومعالجات الذكاء الاصطناعي الخلفية",

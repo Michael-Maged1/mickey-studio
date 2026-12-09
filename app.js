@@ -666,8 +666,7 @@ window.MickeyStudio = (function () {
     'audiobook-studio': 'studios/voice-studio.js',
     'transcribe-studio': 'studios/transcribe-studio.js',
     'autocut-suite': 'studios/autocut-suite.js',
-    'vault-gallery': 'studios/vault-gallery.js',
-    'developer-api': 'studios/developer-api.js'
+    'vault-gallery': 'studios/vault-gallery.js'
   };
 
   const loadedStudioScripts = new Set();
@@ -764,8 +763,7 @@ window.MickeyStudio = (function () {
             'podcast-studio': '🎙️ استوديو البودكاست',
             'audiobook-studio': '📖 الكتب والروايات',
             'autocut-suite': '✂️ قص السكتات والزووم',
-            'vault-gallery': '📁 معرض أعمالي',
-            'developer-api': '💻 بوابة المطورين'
+            'vault-gallery': '📁 معرض أعمالي'
           };
           label.textContent = titles[tabId] || 'استوديو نشط';
         }
@@ -791,9 +789,6 @@ window.MickeyStudio = (function () {
     }
     if (tabId === 'vault-gallery') {
       renderVaultGallery();
-    }
-    if (tabId === 'developer-api') {
-      initDeveloperApiSection();
     }
     if (tabId === 'motion-builder') initMotionBuilder();
     if (tabId === 'motion-editor') {
@@ -869,7 +864,7 @@ window.MickeyStudio = (function () {
       'الصوت': 'توليد الأصوات الطبيعية وتفريغ التسجيلات وتنقية الصوت',
       'الصور والفيديو': 'توليد وتحريك الصور وفلاتر الألوان الـ LUTs وتعديلها',
       'الموشن والمنصات': 'تصميم مشاهد الموشن جرافيك والمقاسات الآمنة للشبكات',
-      'أدوات المشروع': 'إدارة وتنظيم ملفات المشروع والنسخ الاحتياطي وبوابة المطورين'
+      'أدوات المشروع': 'إدارة وتنظيم ملفات المشروع والنسخ الاحتياطي'
     };
     const groupColors = {
       'المونتاج': 'emerald', 'النص والمحتوى': 'cyan', 'الصوت': 'violet',

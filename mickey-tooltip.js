@@ -112,11 +112,6 @@
       sub: 'أرشيف الأعمال وسجل التوليدات',
       color: '#94a3b8'
     },
-    'developer-api': {
-      title: 'بوابة المطورين (API)',
-      sub: 'مفاتيح الربط والتوثيق البرمجي',
-      color: '#22d3ee'
-    },
 
     // 3. AutoCut Sub-tools (Extension & Web)
     'silence': {
