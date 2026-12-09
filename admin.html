@@ -2368,14 +2368,14 @@
         icon.innerHTML = '<i class="fa-solid fa-sliders"></i>';
         title.className = 'text-xs font-bold text-cyan-300';
         title.textContent = 'وضع المنصة الحالي: 🟡 تحكم أداة بأداة وحدود الاستخدام (Paywall ON)';
-        desc.textContent = `تُطبّق المصفوفة الـ ${DEFAULT_TOOLS_CATALOG.length} أداة على الخطة المجانية (مثالي للعروض والقيود الفردية).`;
+        desc.textContent = `تُطبّق المصفوفة الـ ${COMPLETE_TOOLS_CATALOG.length} أداة على الخطة المجانية (مثالي للعروض والقيود الفردية).`;
         fixBtn?.classList.add('hidden');
       } else {
         bar.className = 'p-4 rounded-2xl border border-emerald-500/25 bg-emerald-950/15 flex flex-col md:flex-row md:items-center justify-between gap-3 transition-all';
         icon.className = 'w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center text-base shrink-0';
         icon.innerHTML = '<i class="fa-solid fa-gift"></i>';
         title.className = 'text-xs font-bold text-emerald-300';
-        title.textContent = `وضع المنصة الحالي: 🟢 الوضع المجاني الكامل (كل الـ ${DEFAULT_TOOLS_CATALOG.length} أداة مفتوحة)`;
+        title.textContent = `وضع المنصة الحالي: 🟢 الوضع المجاني الكامل (كل الـ ${COMPLETE_TOOLS_CATALOG.length} أداة مفتوحة)`;
         desc.textContent = 'جميع المستخدمين يستمتعون بكامل أدوات الموقع وإضافة Premiere Pro مجاناً دون قيود.';
         fixBtn?.classList.add('hidden');
       }
