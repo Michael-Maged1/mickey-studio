@@ -939,20 +939,27 @@
           </div>
         </div>
 
-        <!-- Top 10 Heavy Consumers Today -->
+        <!-- Top 10 Heavy Consumers (Today / 7d / 30d) -->
         <div class="p-5 sm:p-6 rounded-3xl border border-amber-500/20 bg-[#121216] space-y-4 shadow-xl">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/5">
             <div>
               <h3 class="text-sm font-bold text-white flex items-center gap-2">
                 <i class="fa-solid fa-ranking-star text-amber-400"></i>
-                <span>أكثر 10 مستخدمين استهلاكاً اليوم (Top 10 Consumers)</span>
+                <span id="top-consumers-heading">أكثر 10 مستخدمين استهلاكاً — آخر 7 أيام (Top 10 Consumers)</span>
               </h3>
               <p class="text-[11px] text-zinc-400 mt-0.5">مرتّبون من الأعلى استهلاكاً إلى الأقل مع تفصيل كل أداة وأزرار فورية لتحديد حدود يومية أو الحظر</p>
             </div>
-            <button type="button" onclick="loadStats()" class="px-3 py-1.5 rounded-xl border border-white/10 hover:border-white/20 bg-white/5 text-xs text-zinc-300 hover:text-white transition flex items-center gap-1.5 cursor-pointer shrink-0">
-              <i class="fa-solid fa-rotate-right text-[10px]"></i>
-              <span>تحديث القائمة</span>
-            </button>
+            <div class="flex items-center gap-2 shrink-0 flex-wrap">
+              <select id="top-consumers-range" onchange="loadStats()" class="px-3 py-1.5 rounded-xl border border-amber-500/30 bg-[#1a1a22] text-xs font-semibold text-amber-200 focus:outline-none focus:border-amber-400 cursor-pointer">
+                <option value="1">اليوم فقط</option>
+                <option value="7" selected>آخر 7 أيام</option>
+                <option value="30">آخر 30 يوماً</option>
+              </select>
+              <button type="button" onclick="loadStats()" class="px-3 py-1.5 rounded-xl border border-white/10 hover:border-white/20 bg-white/5 text-xs text-zinc-300 hover:text-white transition flex items-center gap-1.5 cursor-pointer shrink-0">
+                <i class="fa-solid fa-rotate-right text-[10px]"></i>
+                <span>تحديث القائمة</span>
+              </button>
+            </div>
           </div>
 
           <div class="overflow-x-auto rounded-2xl border border-white/5">
@@ -961,7 +968,7 @@
                 <tr>
                   <th class="py-2.5 px-3 w-14">الترتيب</th>
                   <th class="py-2.5 px-3">المستخدم (البريد الإلكتروني)</th>
-                  <th class="py-2.5 px-3">الإجمالي اليوم</th>
+                  <th id="top-consumers-total-col" class="py-2.5 px-3">الإجمالي (آخر 7 أيام)</th>
                   <th class="py-2.5 px-3">تفصيل الاستهلاك (Worker / Groq / أدوات)</th>
                   <th class="py-2.5 px-3 text-left">إجراءات فورية</th>
                 </tr>
@@ -3582,12 +3589,17 @@
       }
     }
 
-    function renderTopConsumers(topUsers) {
+    function renderTopConsumers(topUsers, days = 7) {
       const tbody = document.getElementById('top-consumers-table-body');
       if (!tbody) return;
+      const periodLabel = days === 1 ? 'اليوم' : (days === 30 ? 'آخر 30 يوماً' : 'آخر 7 أيام');
+      const heading = document.getElementById('top-consumers-heading');
+      if (heading) heading.textContent = `أكثر 10 مستخدمين استهلاكاً — ${periodLabel} (Top 10 Consumers)`;
+      const totalCol = document.getElementById('top-consumers-total-col');
+      if (totalCol) totalCol.textContent = `الإجمالي (${periodLabel})`;
       const list = Array.isArray(topUsers) ? topUsers : [];
       if (!list.length) {
-        tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-zinc-500">لا يوجد استهلاك مسجل للمستخدمين حتى الآن اليوم — سيظهر هنا تلقائياً أكثر 10 مستخدمين استهلاكاً بمجرد تنفيذ أي عملية جديدة.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-zinc-500">لا يوجد استهلاك مسجل للمستخدمين خلال ${periodLabel} — سيظهر هنا تلقائياً أكثر 10 مستخدمين استهلاكاً بمجرد تنفيذ أي عملية.</td></tr>`;
         return;
       }
 
@@ -3661,7 +3673,13 @@
 
     async function loadStats() {
       try {
-        const data = await apiAdminRequest('admin_get_stats');
+        const rangeSel = document.getElementById('top-consumers-range');
+        const days = Math.min(30, Math.max(1, Number(rangeSel?.value || 7)));
+        const tbody = document.getElementById('top-consumers-table-body');
+        if (tbody) {
+          tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-zinc-400"><i class="fa-solid fa-spinner fa-spin text-amber-400 ml-2"></i> جاري تحميل أكثر المستخدمين استهلاكاً…</td></tr>`;
+        }
+        const data = await apiAdminRequest('admin_get_stats', { days });
         const usage = data.usage?.by_tool || {};
         document.getElementById('stat-tool-images').textContent = usage.images || 0;
         document.getElementById('stat-tool-voice').textContent = usage.voice || 0;
@@ -3670,7 +3688,7 @@
         document.getElementById('stat-tool-video').textContent = usage.video || 0;
         document.getElementById('stat-tool-total').textContent = data.usage?.total || 0;
         if (data.quota) renderProviderQuotaMonitor(data.quota);
-        renderTopConsumers(data.top_consumers || []);
+        renderTopConsumers(data.top_consumers || [], Number(data.top_consumers_days || days));
       } catch (err) {
         console.warn('[Admin] loadStats failed:', err);
       }
