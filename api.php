@@ -39,9 +39,6 @@ $generationAccess = null;
 if ($action === 'consume_generation' || in_array($action, ['generate_image', 'enhance_prompt', 'refine_voiceover', 'generate_tts', 'transcribe_audio', 'generate_motion_scene'], true)) {
     $generationAccess = enforceGenerationAccess($action === 'consume_generation' ? ($postData['tool'] ?? 'tool') : $action, (int)($postData['count'] ?? 1), $action, (string)($postData['idToken'] ?? ''));
 }
-if (in_array($action, ['generate_api_key', 'list_api_keys', 'revoke_api_key'], true)) {
-    requireAdminUser();
-}
 
 // Router
 switch ($action) {
@@ -166,22 +163,6 @@ switch ($action) {
 
     case 'generate_motion_scene':
         handleGenerateMotionScene($postData);
-        break;
-
-    case 'generate_api_key':
-        handleGenerateApiKey($postData);
-        break;
-
-    case 'list_api_keys':
-        handleListApiKeys();
-        break;
-
-    case 'revoke_api_key':
-        handleRevokeApiKey($postData);
-        break;
-
-    case 'api_docs':
-        handleApiDocs();
         break;
 
     case 'status':

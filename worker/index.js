@@ -28,7 +28,7 @@ export default {
       if (['generate_image', 'generate_text', 'generate_motion_scene', 'motion_ai_generate', 'proofread_captions', 'enhance_prompt', 'refine_voiceover', 'generate_tts', 'transcribe_audio', 'analyze_video_silence', 'detect_viral_clips', 'generate_chapters', 'detect_censor_words', 'consume_generation'].includes(action)) {
         context.access = await enforceGenerationAccess(context);
       }
-      if (['list_api_keys', 'revoke_api_key', 'get_gemini_keys', 'get_gemini_key'].includes(action)) context.account = await authenticate(context, true);
+      if (['get_gemini_keys', 'get_gemini_key'].includes(action)) context.account = await authenticate(context, true);
 
       switch (action) {
         case 'status':
@@ -73,10 +73,6 @@ export default {
         case 'admin_get_stats': return await adminGetStats(context);
         case 'admin_check_provider_quotas': return await adminCheckProviderQuotas(context);
         case 'admin_get_audit_logs': return await adminGetAuditLogs(context);
-        case 'generate_api_key': return await generateApiKey(context);
-        case 'list_api_keys': return await listApiKeys(context);
-        case 'revoke_api_key': return await revokeApiKey(context);
-        case 'api_docs': return json(apiDocs(context), 200, headers);
         default: return json({ success: false, error: `الإجراء غير مدعوم: ${action}` }, 404, headers);
       }
     } catch (error) {
@@ -409,11 +405,13 @@ async function generateImage(ctx) {
 
 async function geminiText(ctx, prompt, maxOutputTokens = 2000) {
   for (const key of await keysForRequest(ctx)) {
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${encodeURIComponent(key)}`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.3, maxOutputTokens } })
-    });
-    const data = await readJson(response); const text = data.candidates?.[0]?.content?.parts?.map(x => x.text || '').join('').trim();
-    if (response.ok && text) return text;
+    for (const model of ['gemini-2.5-flash', 'gemini-2.0-flash']) {
+      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.3, maxOutputTokens } })
+      });
+      const data = await readJson(response); const text = data.candidates?.[0]?.content?.parts?.map(x => x.text || '').join('').trim();
+      if (response.ok && text) return text;
+    }
   }
   return '';
 }
@@ -452,7 +450,7 @@ async function generateMotionSceneAI(ctx) {
     : `You are a Senior Motion Graphics Director. Output ONLY one valid JSON object matching Mickey Motion Engine v2 schema (no markdown fences). Canvas: ${sceneW}x${height}, fps: 30, duration: 5.0. Background MUST use a rich multi-stop gradient. Build 7-10 coordinated layers using Arabic RTL text (direction:"rtl", align:"center", font:"Readex Pro"|"Cairo"), glassmorphic card (stroke + shadow + radius), ambient blurred glow orbs (float/pulse), progressRing/counter when relevant, underline_draw/pop/slideUp/elastic entrances and scaleDown/slideDown exits.\n\nUser request:\n${rawIdea}`;
 
   for (const key of await keysForRequest(ctx)) {
-    for (const model of ['gemini-2.0-flash', 'gemini-1.5-flash']) {
+    for (const model of ['gemini-2.5-flash', 'gemini-2.0-flash']) {
       try {
         const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`, {
           method: 'POST',
@@ -759,7 +757,7 @@ async function transcribeAudio(ctx) {
   const prompt = `${langRule}${kwNote}${rangeInstruction} أخرج JSON صالحاً فقط بهذه الحقول: {"transcript":"النص الكامل","srt":"ترجمة SRT بتوقيتات تقديرية","dialect":"اللهجة المكتشفة","tone":"النبرة","summary":"ملخص قصير","key_points":[],"words_count":0,"estimated_speed":"معتدلة"}. لا تضف كلمات غير موجودة في التسجيل.`;
 
   for (const key of await keysForRequest(ctx)) {
-    for (const model of ['gemini-2.0-flash', 'gemini-1.5-flash']) {
+    for (const model of ['gemini-2.5-flash', 'gemini-2.0-flash']) {
       try {
         const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`, {
           method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ role: 'user', parts: [{ inlineData: { mimeType, data: audio } }, { text: prompt }] }], generationConfig: { temperature: 0.2, responseMimeType: 'application/json', maxOutputTokens: 8192 } })
@@ -1302,7 +1300,7 @@ async function testGeminiKey(ctx) {
   const item = pool.find(x => x.id === (ctx.body.key_id || ctx.body.id));
   const key = String(ctx.body.key || item?.key || '');
   if (!key) return json({ success: false, error: 'لم يتم تحديد مفتاح للفحص' }, 400, ctx.headers);
-  const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${encodeURIComponent(key)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ parts: [{ text: 'ping' }] }], generationConfig: { maxOutputTokens: 5 } }) });
+  const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ parts: [{ text: 'ping' }] }], generationConfig: { maxOutputTokens: 5 } }) });
   if (item) {
     item.status = response.ok ? 'active' : response.status === 429 ? 'quota_exceeded' : 'invalid'; item.last_tested = nowIso();
     await updateUserProfileField(account, ctx.env, 'geminiProviderKeysJson', { stringValue: JSON.stringify(pool) });
@@ -1310,21 +1308,6 @@ async function testGeminiKey(ctx) {
   }
   return json({ success: response.ok, message: response.ok ? 'المفتاح يعمل بنجاح والصلاحية نشطة ✓' : undefined, error: response.ok ? undefined : (response.status === 429 ? 'تم استهلاك حصة هذا المفتاح' : 'مفتاح غير صالح أو معطل'), http_code: response.status, gemini_pool: (await getGeminiKeys(ctx.env)).gemini_pool }, 200, ctx.headers);
 }
-async function generateApiKey(ctx) {
-  const account = await authenticate(ctx, true);
-  const keys = await ctx.env.MICKEY_STATE.get('api_keys', 'json') || [];
-  const entry = { id: `key_${Date.now()}`, key: `mk_live_${crypto.randomUUID().replaceAll('-', '')}`, name: String(ctx.body.name || 'مفتاح مطور جديد').slice(0, 100), created_at: nowIso(), last_used: null, requests_count: 0, status: 'active', uid: account.uid };
-  keys.push(entry); await ctx.env.MICKEY_STATE.put('api_keys', JSON.stringify(keys));
-  return json({ success: true, message: 'تم إنشاء مفتاح API بنجاح', key: entry }, 200, ctx.headers);
-}
-async function listApiKeys(ctx) { const keys = await ctx.env.MICKEY_STATE.get('api_keys', 'json') || []; return json({ success: true, keys }, 200, ctx.headers); }
-async function revokeApiKey(ctx) {
-  const target = ctx.body.key || ctx.body.id; const keys = await ctx.env.MICKEY_STATE.get('api_keys', 'json') || []; let changed = false;
-  for (const item of keys) if (item.key === target || item.id === target) { item.status = 'revoked'; changed = true; }
-  if (changed) await ctx.env.MICKEY_STATE.put('api_keys', JSON.stringify(keys));
-  return json({ success: changed, message: changed ? 'تم إيقاف صلاحية المفتاح بنجاح' : 'لم يتم العثور على المفتاح' }, 200, ctx.headers);
-}
-function apiDocs(ctx) { return { title: 'Mickey Studio AI Gateway REST API', version: '4.0.0', description: 'واجهة برمجة تطبيقات للصور والصوت والتعليق الصوتي.', base_url: `${ctx.url.origin}/api.php`, auth_format: 'Authorization: Bearer mk_live_YOUR_KEY', endpoints: ['transcribe_audio', 'generate_image', 'generate_tts', 'enhance_prompt', 'refine_voiceover', 'status'] }; }
 
 // =====================================================================
 // QUOTA TELEMETRY & LIVE PROVIDER HEALTH (Cloudflare Worker/AI + Groq)

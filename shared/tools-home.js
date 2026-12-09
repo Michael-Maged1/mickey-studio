@@ -89,8 +89,7 @@
       { id: "organizer", arabicName: "ترتيب المشروع", shortBenefit: "فرز وتنظيم ملفات المشروع في مجلدات ذكية للحفاظ على الترتيب", icon: "folder-tree", group: "أدوات المشروع", badge: null, target: { ext: "page-organizer", site: null }, availableIn: "ext", order: 22 },
       { id: "library", arabicName: "معرض أعمالي ومكتبتي", shortBenefit: "الوصول السريع إلى كل تصاميمك وملفاتك السابقة والمحفوظة", icon: "folder-archive", group: "أدوات المشروع", badge: null, target: { ext: "page-library", site: "section-vault-gallery" }, availableIn: "both", order: 23 },
       { id: "diagnostics", arabicName: "تشخيص النظام", shortBenefit: "فحص اتصال بريمير وسجل الأخطاء وتحديثات المكونات البرمجية", icon: "activity", group: "أدوات المشروع", badge: null, target: { ext: "page-diagnostics", site: null }, availableIn: "ext", hideFromGrid: true, order: 24 },
-      { id: "developer-api", arabicName: "بوابة المطورين (API)", shortBenefit: "مفاتيح الربط البرمجي السحابي والتوثيق للمبرمجين مجاناً", icon: "code", group: "أدوات المشروع", badge: null, target: { ext: null, site: "section-developer-api" }, availableIn: "site", order: 25 },
-      { id: "jobs-queue", arabicName: "المهام والعمليات الجارية", shortBenefit: "متابعة قائمة التوليدات ومعالجات الذكاء الاصطناعي الخلفية", icon: "list-todo", group: "أدوات المشروع", badge: null, target: { ext: null, site: "modal-jobs-queue" }, availableIn: "site", order: 26 }
+      { id: "jobs-queue", arabicName: "المهام والعمليات الجارية", shortBenefit: "متابعة قائمة التوليدات ومعالجات الذكاء الاصطناعي الخلفية", icon: "list-todo", group: "أدوات المشروع", badge: null, target: { ext: null, site: "modal-jobs-queue" }, availableIn: "site", order: 25 }
     ]
   };
 
@@ -1208,8 +1207,6 @@
               if (window.motionEditorScene && typeof window.motionEditorRender === 'function') window.motionEditorRender();
             } else if (tool.id === 'library' && typeof window.renderVaultGallery === 'function') {
               window.renderVaultGallery();
-            } else if (tool.id === 'developer-api' && typeof window.initDeveloperApiSection === 'function') {
-              window.initDeveloperApiSection();
             } else if (['captions', 'audio-clean', 'silence-cut', 'auto-zoom', 'word-mute', 'viral-clips', 'yt-chapters'].includes(tool.id)) {
               if (typeof window.MickeyMediaStudio !== 'undefined' && typeof window.MickeyMediaStudio.setMode === 'function') {
                 window.MickeyMediaStudio.setMode(tool.id);
