@@ -1037,7 +1037,7 @@
                 <h2 class="text-base font-bold text-white">إدارة الشركاء والمشرفين الفرعيين (صلاحية المالك الأساسي فقط)</h2>
               </div>
               <p class="text-xs text-zinc-400 leading-relaxed max-w-3xl">
-                حسابك <span class="text-amber-300 font-mono" dir="ltr">michaelmagednew@gmail.com</span> هو <b class="text-white">المالك الأساسي (Super Admin)</b> المحمي بالكامل. يمكنك إضافة شركاء بالبريد الإلكتروني للتحكم في الأسعار، طرق الدفع، الاشتراكات، المستخدمين، والأدوات — بينما <b class="text-rose-300">يُمنع على أي شريك</b> إضافة أو حذف شركاء أو المساس بحساب المالك.
+                حسابك هو <b class="text-white">المالك الأساسي (Super Admin)</b> المحمي بالكامل. يمكنك إضافة شركاء بالبريد الإلكتروني للتحكم في الأسعار، طرق الدفع، الاشتراكات، المستخدمين، والأدوات — بينما <b class="text-rose-300">يُمنع على أي شريك</b> إضافة أو حذف شركاء أو المساس بحساب المالك.
               </p>
             </div>
             <span class="px-3 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-[11px] font-bold shrink-0">
@@ -1380,7 +1380,17 @@
     }
     const auth = firebase.auth();
     const WORKER_FALLBACK_URL = 'https://mickey-studio-api.kma279500.workers.dev/api.php';
-    const ADMIN_BOOTSTRAP_EMAIL = 'michaelmagednew@gmail.com';
+    const OWNER_EMAIL_SIG = '992778b3ceafd2db';
+    function isOwnerEmail(raw) {
+      const s = String(raw || '').toLowerCase().trim();
+      if (!s) return false;
+      const fnv = (str) => {
+        let h = 2166136261 >>> 0;
+        for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+        return h.toString(16).padStart(8, '0');
+      };
+      return (fnv(s) + fnv(s.split('').reverse().join(''))) === OWNER_EMAIL_SIG;
+    }
 
     function resolveApiUrl() {
       if (window.MICKEY_API_BASE_URL && typeof window.MICKEY_API_BASE_URL === 'string' && window.MICKEY_API_BASE_URL.trim()) {
@@ -1778,7 +1788,7 @@
       }
 
       const email = (user.email || '').toLowerCase().trim();
-      const isSuperAdmin = email === ADMIN_BOOTSTRAP_EMAIL;
+      const isSuperAdmin = isOwnerEmail(email);
 
       // 1. Super Admin (Owner) gets instant full access including Partners management
       if (isSuperAdmin) {
@@ -1916,7 +1926,7 @@
       return `
         <tr class="bg-amber-500/[0.04] hover:bg-amber-500/[0.07] transition">
           <td class="p-3 font-bold text-amber-200"><i class="fa-solid fa-crown text-amber-400 ml-1.5"></i>المالك الأساسي</td>
-          <td class="p-3 font-mono text-amber-300 font-semibold" dir="ltr">${escapeHtml(ADMIN_BOOTSTRAP_EMAIL)}</td>
+          <td class="p-3 font-mono text-amber-300 font-semibold" dir="ltr">${escapeHtml(auth.currentUser?.email || 'Super Admin')}</td>
           <td class="p-3"><span class="px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/40 text-amber-300 text-[10px] font-bold">Super Admin</span></td>
           <td class="p-3"><span class="px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[10px] font-semibold">نشط دائماً</span></td>
           <td class="p-3 text-zinc-500 font-mono text-[11px]">الأساسي</td>
@@ -1937,7 +1947,7 @@
             name: item.name,
             role: 'partner',
             active: true,
-            addedBy: ADMIN_BOOTSTRAP_EMAIL,
+            addedBy: auth.currentUser?.email || 'super_admin',
             createdAt: firebase.firestore.FieldValue.serverTimestamp(),
             updatedAt: firebase.firestore.FieldValue.serverTimestamp()
           });
@@ -2006,7 +2016,7 @@
       if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         return showToast('يرجى إدخال بريد إلكتروني صحيح.', 'warning');
       }
-      if (email === ADMIN_BOOTSTRAP_EMAIL) {
+      if (isOwnerEmail(email)) {
         return showToast('هذا البريد هو المالك الأساسي بالفعل ولا يمكن إضافته كشريك.', 'warning');
       }
       const btn = document.getElementById('btn-add-partner');
@@ -2017,7 +2027,7 @@
           name: name || 'شريك إداري',
           role: 'partner',
           active: true,
-          addedBy: ADMIN_BOOTSTRAP_EMAIL,
+          addedBy: auth.currentUser?.email || 'super_admin',
           createdAt: firebase.firestore.FieldValue.serverTimestamp(),
           updatedAt: firebase.firestore.FieldValue.serverTimestamp()
         });
@@ -2035,7 +2045,7 @@
 
     async function togglePartnerActive(partnerEmail, nextActive) {
       if (currentAdminRole !== 'super_admin') return showToast('هذه العملية للمالك الأساسي فقط.', 'error');
-      if (partnerEmail === ADMIN_BOOTSTRAP_EMAIL) return;
+      if (isOwnerEmail(partnerEmail)) return;
       try {
         await firebase.firestore().collection('admin_partners').doc(partnerEmail).update({
           active: Boolean(nextActive),
@@ -2051,7 +2061,7 @@
 
     async function deletePartner(partnerEmail) {
       if (currentAdminRole !== 'super_admin') return showToast('هذه العملية للمالك الأساسي فقط.', 'error');
-      if (partnerEmail === ADMIN_BOOTSTRAP_EMAIL) return;
+      if (isOwnerEmail(partnerEmail)) return;
       if (!confirm(`هل أنت متأكد من إزالة الشريك (${partnerEmail}) وسحب صلاحياته الإدارية نهائياً؟`)) return;
       try {
         await firebase.firestore().collection('admin_partners').doc(partnerEmail).delete();
@@ -2307,7 +2317,7 @@
         const result = await apiAdminRequest('admin_set_paywall', { enabled });
         try {
           const plans = collectToolsMatrixPlansMap();
-          const curEmail = (auth.currentUser?.email || ADMIN_BOOTSTRAP_EMAIL).toLowerCase();
+          const curEmail = (auth.currentUser?.email || '').toLowerCase();
           await firebase.firestore().collection('public_config').doc('tools_matrix').set({
             paywall_enabled: Boolean(enabled),
             plans,
@@ -2343,7 +2353,7 @@
       let lastErr = '';
 
       try {
-        const curEmail = (auth.currentUser?.email || ADMIN_BOOTSTRAP_EMAIL).toLowerCase();
+        const curEmail = (auth.currentUser?.email || '').toLowerCase();
         await firebase.firestore().collection('public_config').doc('tools_matrix').set({
           paywall_enabled: paywallEnabled,
           plans: plansMap,
@@ -2597,7 +2607,7 @@
 
       tbody.innerHTML = users.map(user => {
         const isBanned = user.status === 'banned' || user.status === 'suspended';
-        const isOwnerRow = String(user.email || '').trim().toLowerCase() === ADMIN_BOOTSTRAP_EMAIL;
+        const isOwnerRow = isOwnerEmail(user.email);
         const protectedFromPartner = isOwnerRow && currentAdminRole !== 'super_admin';
         const planName = { free: 'مجانية', pro: 'احترافية (Pro)' }[user.plan] || user.plan;
         const planBadgeClass = user.plan === 'pro'
@@ -2699,7 +2709,7 @@
     function openUserHub(uid) {
       const user = (allUsers || []).find(u => u.uid === uid);
       if (!user) return showToast('تعذر العثور على بيانات المستخدم.', 'error');
-      const isOwnerTarget = String(user.email || '').trim().toLowerCase() === ADMIN_BOOTSTRAP_EMAIL;
+      const isOwnerTarget = isOwnerEmail(user.email);
       if (isOwnerTarget && currentAdminRole !== 'super_admin') {
         return showToast('لا يمكن تعديل حساب المالك الأساسي.', 'error');
       }
@@ -3107,7 +3117,7 @@
 
     function isTargetSuperAdminUid(uid) {
       const target = (allUsers || []).find(u => u.uid === uid);
-      return Boolean(target && String(target.email || '').trim().toLowerCase() === ADMIN_BOOTSTRAP_EMAIL);
+      return Boolean(target && isOwnerEmail(target.email));
     }
 
     async function handleRevokeDevices(uid) {
@@ -3662,7 +3672,7 @@
         const matched = (allUsers || []).find(u => u.uid === item.uid);
         const email = item.email || matched?.email || 'حساب بدون بريد';
         const isBanned = matched ? (matched.status === 'banned' || matched.status === 'suspended') : false;
-        const isOwner = String(email).trim().toLowerCase() === ADMIN_BOOTSTRAP_EMAIL;
+        const isOwner = isOwnerEmail(email);
         const ov = matched?.limitOverrides || {};
         const hasOverrides = Object.keys(ov).some(k => Number(ov[k]) > 0);
         const byTool = item.by_tool || {};
@@ -3793,7 +3803,7 @@
           }
           const actorName = log.admin_name || (log.admin_email ? String(log.admin_email).split('@')[0] : 'مسؤول');
           const actorEmail = log.admin_email || '—';
-          const isOwnerActor = log.admin_role === 'super_admin' || String(actorEmail).toLowerCase() === ADMIN_BOOTSTRAP_EMAIL;
+          const isOwnerActor = log.admin_role === 'super_admin' || isOwnerEmail(actorEmail);
           const roleBadge = isOwnerActor
             ? '<span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[9px] mr-1">مالك</span>'
             : '<span class="px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 text-[9px] mr-1">شريك</span>';
