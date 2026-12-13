@@ -1245,13 +1245,23 @@ window.MickeyStudio = (function () {
 
   function getActiveFirebaseConfig() { return DEFAULT_FIREBASE_CONFIG; }
 
-  const ADMIN_EMAIL = 'michaelmagednew@gmail.com';
-  const SPECIFIC_DASHBOARD_EMAILS = [ADMIN_EMAIL.toLowerCase()];
+  const OWNER_EMAIL_SIG = '992778b3ceafd2db';
+  function _hashEmailSig(raw) {
+    const s = String(raw || '').toLowerCase().trim();
+    if (!s) return '';
+    const fnv = (str) => {
+      let h = 2166136261 >>> 0;
+      for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+      return h.toString(16).padStart(8, '0');
+    };
+    return fnv(s) + fnv(s.split('').reverse().join(''));
+  }
+  function isOwnerEmail(raw) { return _hashEmailSig(raw) === OWNER_EMAIL_SIG; }
 
   function isAdminUser(user = STATE.user) {
     const email = String(user?.email || '').toLowerCase().trim();
     if (!email) return false;
-    if (email === ADMIN_EMAIL.toLowerCase()) return true;
+    if (isOwnerEmail(email)) return true;
     const curEmail = String(STATE.user?.email || '').toLowerCase().trim();
     return Boolean(STATE.isPartnerAdmin && email === curEmail);
   }
@@ -1261,8 +1271,7 @@ window.MickeyStudio = (function () {
     if (isAdminUser(user)) return true;
     const email = String(user.email || '').toLowerCase().trim();
     if (!email) return false;
-    if (SPECIFIC_DASHBOARD_EMAILS.includes(email)) return true;
-    if (email === ADMIN_EMAIL.toLowerCase()) return true;
+    if (isOwnerEmail(email)) return true;
     if (STATE.userProfile?.role === 'admin' || STATE.userProfile?.is_admin === true) return true;
     const custom = (localStorage.getItem('mickey_specific_dashboard_email') || '').toLowerCase().trim();
     if (custom && email === custom) return true;
@@ -3610,7 +3619,7 @@ window.MickeyStudio = (function () {
         photoURL: user.photoURL || '',
         status: 'active',
         plan: 'free',
-        role: user.email?.toLowerCase() === ADMIN_EMAIL ? 'admin' : 'user',
+        role: isOwnerEmail(user.email) ? 'admin' : 'user',
         createdAt: firebase.firestore.FieldValue.serverTimestamp(),
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
       }, { merge: true });
@@ -3625,7 +3634,7 @@ window.MickeyStudio = (function () {
     STATE.userProfile = profile;
     STATE.isPartnerAdmin = false;
     const lowerUserEmail = String(user.email || '').toLowerCase().trim();
-    if (lowerUserEmail && lowerUserEmail !== ADMIN_EMAIL.toLowerCase()) {
+    if (lowerUserEmail && !isOwnerEmail(lowerUserEmail)) {
       try {
         const partnerSnap = await firebase.firestore().collection('admin_partners').doc(lowerUserEmail).get();
         STATE.isPartnerAdmin = Boolean(partnerSnap.exists && partnerSnap.data()?.active === true);

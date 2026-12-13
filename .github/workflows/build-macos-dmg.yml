@@ -195,7 +195,6 @@ jobs:
 
           • المسار: ~/Library/Application Support/Adobe/CEP/extensions/com.Mickey-Studio
           • الفلاتر: تم تثبيت 32 فلتر Mickey Studio LUTs
-          • FFmpeg: '"$FFMPEG_STATUS"'
 
           افتح Adobe Premiere Pro ثم اختر:
           Window > Extensions > Mickey Studio" with title "Mickey Studio — تم التثبيت بنجاح" buttons {"ممتاز"} default button 1' >/dev/null 2>&1 || true
