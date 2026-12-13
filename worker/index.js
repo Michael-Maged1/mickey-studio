@@ -73,6 +73,7 @@ export default {
         case 'admin_get_stats': return await adminGetStats(context);
         case 'admin_check_provider_quotas': return await adminCheckProviderQuotas(context);
         case 'admin_get_audit_logs': return await adminGetAuditLogs(context);
+        case 'admin_log_audit': return await adminLogAudit(context);
         default: return json({ success: false, error: `الإجراء غير مدعوم: ${action}` }, 404, headers);
       }
     } catch (error) {
@@ -1602,6 +1603,41 @@ async function adminCheckProviderQuotas(ctx) {
     quota: buildQuotaSnapshot(latest)
   }, 200, ctx.headers);
 }
+async function appendAuditLog(ctx, actor, actionLabel, target = '', details = {}) {
+  try {
+    if (!ctx?.env?.MICKEY_STATE) return;
+    const existing = await ctx.env.MICKEY_STATE.get('admin_audit_logs', 'json').catch(() => null);
+    const logs = Array.isArray(existing) ? existing : [];
+    const ip = ctx.request?.headers?.get('CF-Connecting-IP') || ctx.request?.headers?.get('X-Forwarded-For') || '—';
+    const role = actor?.isSuperAdmin ? 'super_admin' : 'partner';
+    const entry = {
+      timestamp: new Date().toISOString(),
+      admin_name: String(actor?.displayName || actor?.name || (actor?.email || '').split('@')[0] || 'مسؤول').slice(0, 80),
+      admin_email: String(actor?.email || '').toLowerCase(),
+      admin_role: role,
+      action: String(actionLabel || 'إجراء إداري').slice(0, 120),
+      target: String(target || '—').slice(0, 140),
+      details: (details && typeof details === 'object') ? details : { note: String(details || '') },
+      ip: String(ip).split(',')[0].trim()
+    };
+    logs.unshift(entry);
+    await ctx.env.MICKEY_STATE.put('admin_audit_logs', JSON.stringify(logs.slice(0, 250)));
+  } catch (_) {}
+}
+
+async function adminLogAudit(ctx) {
+  const actor = await authenticate(ctx, true);
+  const body = ctx.body || {};
+  const actionLabel = String(body.action_label || body.audit_action || '').trim();
+  if (!actionLabel) return json({ success: false, error: 'action_label مطلوب.' }, 400, ctx.headers);
+  const actorWithName = {
+    ...actor,
+    displayName: String(body.admin_name || actor.email.split('@')[0] || '').trim()
+  };
+  await appendAuditLog(ctx, actorWithName, actionLabel, body.target || '—', body.details || {});
+  return json({ success: true }, 200, ctx.headers);
+}
+
 async function adminGetAuditLogs(ctx) {
   await authenticate(ctx, true);
   const logs = await ctx.env.MICKEY_STATE?.get('admin_audit_logs', 'json').catch(() => null);

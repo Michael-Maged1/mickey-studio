@@ -1487,7 +1487,56 @@
         enriched.data = data;
         throw enriched;
       }
+      const isReadOnlyAdminAction = /^(admin_get_|admin_list_|admin_check_|admin_system_|admin_test_|admin_log_audit|health|status)/.test(String(action || ''));
+      if (!isReadOnlyAdminAction) {
+        const actionNamesAr = {
+          admin_activate_subscription: 'تفعيل/تجديد اشتراك',
+          admin_set_subscription_expiry: 'تعديل تاريخ انتهاء اشتراك',
+          admin_cancel_subscription: 'إلغاء اشتراك مستخدم',
+          admin_revoke_devices: 'إلغاء ربط أجهزة مستخدم',
+          admin_delete_user: 'حذف مستخدم',
+          admin_save_plans: 'تعديل باقات وحدود الاستخدام',
+          admin_toggle_subscription_mode: 'تغيير وضع الاشتراكات المدفوعة',
+          admin_add_key: 'إضافة مفتاح Gemini',
+          admin_delete_gemini_key: 'حذف مفتاح Gemini',
+          admin_save_provider_keys: 'تحديث مفاتيح المزودين',
+          admin_set_user_quota: 'تحديد حد يومي لمستخدم',
+          admin_ban_user: 'حظر/إلغاء حظر مستخدم'
+        };
+        const targetVal = payload?.target_email || payload?.email || payload?.target_uid || payload?.uid || payload?.key_id || '—';
+        logAdminAudit(actionNamesAr[action] || action, targetVal, payload);
+      }
       return data;
+    }
+
+    function logAdminAudit(actionLabel, target = '—', details = {}) {
+      try {
+        const u = auth?.currentUser;
+        if (!u) return;
+        const cleanDetails = {};
+        if (details && typeof details === 'object') {
+          for (const k of Object.keys(details)) {
+            if (/token|key|secret|password/i.test(k)) continue;
+            const v = details[k];
+            if (v !== undefined && v !== null && typeof v !== 'function') cleanDetails[k] = v;
+          }
+        }
+        const adminName = u.displayName || (u.email ? u.email.split('@')[0] : 'مسؤول');
+        u.getIdToken().then(idToken => {
+          fetch(`${WORKER_FALLBACK_URL}?action=admin_log_audit`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${idToken}` },
+            body: JSON.stringify({
+              action: 'admin_log_audit',
+              idToken,
+              action_label: actionLabel,
+              target: String(target || '—'),
+              admin_name: adminName,
+              details: cleanDetails
+            })
+          }).catch(() => {});
+        }).catch(() => {});
+      } catch (_) {}
     }
 
     // Format errors into clear Arabic diagnoses with technical details
@@ -1975,6 +2024,7 @@
         if (emailInput) emailInput.value = '';
         if (nameInput) nameInput.value = '';
         showToast(`تمت إضافة الشريك (${email}) بنجاح ✓`, 'success');
+        logAdminAudit('إضافة شريك إداري', email, { name: name || 'شريك إداري' });
         await loadPartners();
       } catch (err) {
         showToast(`تعذر إضافة الشريك: ${err?.message || err}`, 'error');
@@ -1992,6 +2042,7 @@
           updatedAt: firebase.firestore.FieldValue.serverTimestamp()
         });
         showToast(nextActive ? 'تم تفعيل الشريك بنجاح.' : 'تم إيقاف صلاحية الشريك مؤقتاً.', 'success');
+        logAdminAudit(nextActive ? 'تفعيل شريك إداري' : 'إيقاف شريك إداري', partnerEmail, { active: Boolean(nextActive) });
         await loadPartners();
       } catch (err) {
         showToast(`تعذر تحديث حالة الشريك: ${err?.message || err}`, 'error');
@@ -2005,6 +2056,7 @@
       try {
         await firebase.firestore().collection('admin_partners').doc(partnerEmail).delete();
         showToast(`تمت إزالة الشريك (${partnerEmail}) بنجاح.`, 'success');
+        logAdminAudit('إزالة شريك إداري', partnerEmail, {});
         await loadPartners();
       } catch (err) {
         showToast(`تعذر حذف الشريك: ${err?.message || err}`, 'error');
@@ -2028,7 +2080,7 @@
       { key: 'srt_export', name_ar: 'تصدير ملفات الترجمة (SRT)', category: 'local' },
       { key: 'silence_cut', name_ar: 'قص السكتات التلقائي (Silence Cut)', category: 'local' },
       { key: 'auto_zoom', name_ar: 'الزووم التلقائي الذكي (Auto Zoom)', category: 'local' },
-      { key: 'effects', name_ar: 'إفكتات وانتقالات (Effects & Transitions)', category: 'local' },
+      { key: 'effects', name_ar: 'انتقالات وقوالب (Transitions & Templates)', category: 'local' },
       { key: 'word_mute', name_ar: 'حجب الكلمات المحظورة (Word Mute)', category: 'ai' },
       { key: 'broll', name_ar: 'كشف المقاطع الفيروسية (Viral Clips / B-Roll)', category: 'ai' },
       { key: 'chapters', name_ar: 'توليد فصول وتوقيتات يوتيوب', category: 'ai' },
@@ -2264,6 +2316,7 @@
           });
         } catch (_) {}
         showToast(result.message || 'تم تحديث إعداد Paywall.', 'success');
+        logAdminAudit(enabled ? 'تفعيل نظام الاشتراكات (Paywall)' : 'إيقاف نظام الاشتراكات (مجاني)', 'tools_matrix', { paywall_enabled: Boolean(enabled) });
         await loadToolAccessConfig();
       } catch (err) {
         document.getElementById('toggle-paywall').checked = !enabled;
@@ -3738,11 +3791,20 @@
               timeStr = d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' ' + d.toLocaleDateString('ar-EG', { month: 'short', day: 'numeric' });
             } catch (_) {}
           }
+          const actorName = log.admin_name || (log.admin_email ? String(log.admin_email).split('@')[0] : 'مسؤول');
+          const actorEmail = log.admin_email || '—';
+          const isOwnerActor = log.admin_role === 'super_admin' || String(actorEmail).toLowerCase() === ADMIN_BOOTSTRAP_EMAIL;
+          const roleBadge = isOwnerActor
+            ? '<span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[9px] mr-1">مالك</span>'
+            : '<span class="px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 text-[9px] mr-1">شريك</span>';
           return `
             <tr class="hover:bg-white/[0.02] transition">
-              <td class="py-2.5 px-3 text-zinc-400">${timeStr}</td>
-              <td class="py-2.5 px-3 text-emerald-400 font-bold">${escapeHtml(log.admin_email || 'admin')}</td>
-              <td class="py-2.5 px-3 text-cyan-300">${escapeHtml(log.action)}</td>
+              <td class="py-2.5 px-3 text-zinc-400 whitespace-nowrap">${timeStr}</td>
+              <td class="py-2.5 px-3">
+                <div class="flex items-center gap-1 text-emerald-400 font-bold font-sans text-xs">${escapeHtml(actorName)}${roleBadge}</div>
+                <div class="text-[10px] text-zinc-400">${escapeHtml(actorEmail)}</div>
+              </td>
+              <td class="py-2.5 px-3 text-cyan-300 font-sans font-semibold">${escapeHtml(log.action)}</td>
               <td class="py-2.5 px-3 text-zinc-300">${escapeHtml(log.target || '—')}</td>
               <td class="py-2.5 px-3 text-zinc-400 max-w-xs truncate" title='${escapeHtml(JSON.stringify(log.details || {}))}'>${escapeHtml(JSON.stringify(log.details || {}))}</td>
               <td class="py-2.5 px-3 text-zinc-500">${escapeHtml(log.ip || '—')}</td>
