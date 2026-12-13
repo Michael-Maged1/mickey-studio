@@ -150,27 +150,7 @@ jobs:
               ln -sf "$EXISTING_FFMPEG" "$FFMPEG_TARGET" 2>/dev/null || true
             fi
           else
-            ARCH="$(uname -m)"
-            TMP_FF="/tmp/mickey_ff_$$"
-            mkdir -p "$TMP_FF"
-            if [ "$ARCH" = "arm64" ]; then
-              DL_URL="https://www.osxexperts.net/ffmpeg71arm.zip"
-            else
-              DL_URL="https://evermeet.cx/ffmpeg/getrelease/zip"
-            fi
-            if curl -fL --connect-timeout 15 --max-time 120 "$DL_URL" -o "$TMP_FF/ff.zip" 2>/dev/null && unzip -qo "$TMP_FF/ff.zip" -d "$TMP_FF/out" 2>/dev/null; then
-              FOUND_BIN="$(find "$TMP_FF/out" -type f -name ffmpeg | head -n 1 || true)"
-              if [ -n "$FOUND_BIN" ]; then
-                mv "$FOUND_BIN" "$FFMPEG_TARGET"
-                chmod +x "$FFMPEG_TARGET"
-                xattr -dr com.apple.quarantine "$FFMPEG_TARGET" >/dev/null 2>&1 || true
-              else
-                FFMPEG_STATUS="اختياري (brew install ffmpeg)"
-              fi
-            else
-              FFMPEG_STATUS="اختياري (brew install ffmpeg)"
-            fi
-            rm -rf "$TMP_FF" 2>/dev/null || true
+            FFMPEG_STATUS="اختياري (brew install ffmpeg)"
           fi
 
           osascript -e 'display dialog "تم تثبيت إضافة Mickey Studio v'"$VERSION"' على جهاز Mac بنجاح!
