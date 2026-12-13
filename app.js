@@ -3893,7 +3893,7 @@ window.MickeyStudio = (function () {
       try {
         const begin = await accountRequest('pair_begin');
         await accountRequest('pair_complete', { code: begin.code, deviceName: 'Mickey Studio · Premiere Pro', refreshToken: user.refreshToken, email: user.email || user.phoneNumber || '' });
-        const tokenStr = `MKP_${begin.code}`;
+        const tokenStr = `MKP_${begin.sessionToken || begin.code}`;
         try { await navigator.clipboard.writeText(tokenStr); }
         catch (_) { prompt('انسخ كود الربط التالي والصقه في إضافة بريمير:', tokenStr); }
         showToast('✓ تم نسخ كود ربط لمرة واحدة وصالح لدقيقتين. الصقه في إضافة Premiere Pro.', 'success', 6000);
