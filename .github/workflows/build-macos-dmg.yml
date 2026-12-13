@@ -50,15 +50,34 @@ jobs:
           done
           iconutil -c icns work/AppIcon.iconset -o work/AppIcon.icns
 
+      - name: Download static macOS FFmpeg binaries (arm64 + x64)
+        run: |
+          set -euo pipefail
+          mkdir -p work/ffmpeg
+          curl -fsSL --retry 3 \
+            -o work/ffmpeg/ffmpeg-arm64 \
+            "https://github.com/eugeneware/ffmpeg-static/releases/download/b6.1.1/ffmpeg-darwin-arm64"
+          curl -fsSL --retry 3 \
+            -o work/ffmpeg/ffmpeg-x64 \
+            "https://github.com/eugeneware/ffmpeg-static/releases/download/b6.1.1/ffmpeg-darwin-x64"
+          chmod +x work/ffmpeg/ffmpeg-arm64 work/ffmpeg/ffmpeg-x64
+          codesign --force --sign - work/ffmpeg/ffmpeg-arm64
+          codesign --force --sign - work/ffmpeg/ffmpeg-x64
+          work/ffmpeg/ffmpeg-arm64 -version | head -n 2
+          ls -lh work/ffmpeg/
+
       - name: Assemble Install Mickey Studio.app and Uninstall Mickey Studio.app
         env:
           VERSION: ${{ inputs.version }}
         run: |
           set -euo pipefail
           APP="work/dmg_root/Install Mickey Studio.app"
-          mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+          mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Resources/ffmpeg"
           cp work/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
           cp -R work/payload/com.Mickey-Studio "$APP/Contents/Resources/com.Mickey-Studio"
+          cp work/ffmpeg/ffmpeg-arm64 "$APP/Contents/Resources/ffmpeg/ffmpeg-arm64"
+          cp work/ffmpeg/ffmpeg-x64 "$APP/Contents/Resources/ffmpeg/ffmpeg-x64"
+          chmod +x "$APP/Contents/Resources/ffmpeg/ffmpeg-arm64" "$APP/Contents/Resources/ffmpeg/ffmpeg-x64"
 
           cat > "$APP/Contents/Info.plist" <<EOF
           <?xml version="1.0" encoding="UTF-8"?>
@@ -135,22 +154,41 @@ jobs:
             cp -f "$TARGET_DIR/assets/luts/creative/"*.cube "$LUTS_CREATIVE_DIR/" 2>/dev/null || true
           fi
 
-          mkdir -p "$FFMPEG_BIN_DIR"
-          EXISTING_FFMPEG=""
-          for cand in "$FFMPEG_TARGET" "/opt/homebrew/bin/ffmpeg" "/usr/local/bin/ffmpeg" "$(command -v ffmpeg 2>/dev/null || true)"; do
-            if [ -n "$cand" ] && [ -x "$cand" ]; then
-              EXISTING_FFMPEG="$cand"
-              break
-            fi
-          done
+          mkdir -p "$FFMPEG_BIN_DIR" "$TARGET_DIR/bin"
+          ARCH="$(uname -m 2>/dev/null || echo arm64)"
+          BUNDLED_FFMPEG=""
+          if [ "$ARCH" = "arm64" ] && [ -f "$RES_DIR/ffmpeg/ffmpeg-arm64" ]; then
+            BUNDLED_FFMPEG="$RES_DIR/ffmpeg/ffmpeg-arm64"
+          elif [ -f "$RES_DIR/ffmpeg/ffmpeg-x64" ]; then
+            BUNDLED_FFMPEG="$RES_DIR/ffmpeg/ffmpeg-x64"
+          elif [ -f "$RES_DIR/ffmpeg/ffmpeg-arm64" ]; then
+            BUNDLED_FFMPEG="$RES_DIR/ffmpeg/ffmpeg-arm64"
+          fi
 
           FFMPEG_STATUS="جاهز"
-          if [ -n "$EXISTING_FFMPEG" ]; then
-            if [ "$EXISTING_FFMPEG" != "$FFMPEG_TARGET" ]; then
-              ln -sf "$EXISTING_FFMPEG" "$FFMPEG_TARGET" 2>/dev/null || true
-            fi
+          if [ -n "$BUNDLED_FFMPEG" ]; then
+            cp -f "$BUNDLED_FFMPEG" "$TARGET_DIR/bin/ffmpeg"
+            chmod +x "$TARGET_DIR/bin/ffmpeg"
+            xattr -d com.apple.quarantine "$TARGET_DIR/bin/ffmpeg" >/dev/null 2>&1 || true
+            codesign --force --sign - "$TARGET_DIR/bin/ffmpeg" >/dev/null 2>&1 || true
+            ln -sf "$TARGET_DIR/bin/ffmpeg" "$FFMPEG_TARGET" 2>/dev/null || cp -f "$TARGET_DIR/bin/ffmpeg" "$FFMPEG_TARGET"
+            FFMPEG_STATUS="جاهز ومدمج ($ARCH)"
           else
-            FFMPEG_STATUS="اختياري (brew install ffmpeg)"
+            EXISTING_FFMPEG=""
+            for cand in "$FFMPEG_TARGET" "/opt/homebrew/bin/ffmpeg" "/usr/local/bin/ffmpeg" "$(command -v ffmpeg 2>/dev/null || true)"; do
+              if [ -n "$cand" ] && [ -x "$cand" ]; then
+                EXISTING_FFMPEG="$cand"
+                break
+              fi
+            done
+            if [ -n "$EXISTING_FFMPEG" ]; then
+              ln -sf "$EXISTING_FFMPEG" "$TARGET_DIR/bin/ffmpeg" 2>/dev/null || true
+              if [ "$EXISTING_FFMPEG" != "$FFMPEG_TARGET" ]; then
+                ln -sf "$EXISTING_FFMPEG" "$FFMPEG_TARGET" 2>/dev/null || true
+              fi
+            else
+              FFMPEG_STATUS="غير متاح (brew install ffmpeg)"
+            fi
           fi
 
           osascript -e 'display dialog "تم تثبيت إضافة Mickey Studio v'"$VERSION"' على جهاز Mac بنجاح!
