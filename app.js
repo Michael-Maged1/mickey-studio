@@ -1249,11 +1249,16 @@ window.MickeyStudio = (function () {
   const SPECIFIC_DASHBOARD_EMAILS = [ADMIN_EMAIL.toLowerCase()];
 
   function isAdminUser(user = STATE.user) {
-    return String(user?.email || '').toLowerCase().trim() === ADMIN_EMAIL.toLowerCase();
+    const email = String(user?.email || '').toLowerCase().trim();
+    if (!email) return false;
+    if (email === ADMIN_EMAIL.toLowerCase()) return true;
+    const curEmail = String(STATE.user?.email || '').toLowerCase().trim();
+    return Boolean(STATE.isPartnerAdmin && email === curEmail);
   }
 
   function isDashboardAllowed(user = STATE.user) {
     if (!user) return false;
+    if (isAdminUser(user)) return true;
     const email = String(user.email || '').toLowerCase().trim();
     if (!email) return false;
     if (SPECIFIC_DASHBOARD_EMAILS.includes(email)) return true;
@@ -3618,6 +3623,15 @@ window.MickeyStudio = (function () {
       throw new Error('هذا الحساب موقوف من قبل إدارة Mickey Studio. تواصل مع الدعم الفني.');
     }
     STATE.userProfile = profile;
+    STATE.isPartnerAdmin = false;
+    const lowerUserEmail = String(user.email || '').toLowerCase().trim();
+    if (lowerUserEmail && lowerUserEmail !== ADMIN_EMAIL.toLowerCase()) {
+      try {
+        const partnerSnap = await firebase.firestore().collection('admin_partners').doc(lowerUserEmail).get();
+        STATE.isPartnerAdmin = Boolean(partnerSnap.exists && partnerSnap.data()?.active === true);
+      } catch (_) {}
+    }
+    try { updateAuthUI(user); renderAccountModal(); } catch (_) {}
     return profile;
   }
 
@@ -4242,7 +4256,7 @@ window.MickeyStudio = (function () {
               showToast(error.message || 'تعذر التحقق من حالة الحساب.', 'error');
             }
           } else {
-            STATE.user = null; STATE.userProfile = null; updateAuthUI(null); renderAccountModal();
+            STATE.user = null; STATE.userProfile = null; STATE.isPartnerAdmin = false; updateAuthUI(null); renderAccountModal();
             fetchUserQuotas();
           }
         });
