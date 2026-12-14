@@ -3631,6 +3631,27 @@
       el.textContent = label;
     }
 
+    function formatProviderErrorArabic(rawErr) {
+      const text = String(rawErr || '').trim();
+      if (!text) return '';
+      const lower = text.toLowerCase();
+      if (lower.includes('rate limit') || lower.includes('429') || lower.includes('rpm')) {
+        const waitMatch = text.match(/try again in\s+([0-9.]+s|[0-9]+m[0-9.]+s)/i);
+        const waitTxt = waitMatch ? ` (${waitMatch[1]})` : '';
+        return `ضغط مؤقت (تجاوز 10 طلب/دقيقة${waitTxt}) — تم التحويل للاحتياطي تلقائياً`;
+      }
+      if (lower.includes('quota') || lower.includes('neuron') || lower.includes('daily')) {
+        return 'تم بلوغ الحد اليومي المؤقت — يُعاد التصفير 00:00 UTC';
+      }
+      if (lower.includes('unauthorized') || lower.includes('401') || lower.includes('invalid api key')) {
+        return 'مفتاح الاتصال غير صالح — يرجى مراجعة الإعدادات';
+      }
+      if (lower.includes('timeout') || lower.includes('timed out')) {
+        return 'استغرق الخادم وقتاً أطول من المعتاد مؤقتاً';
+      }
+      return 'تنبيه اتصال مؤقت (تم التعامل معه تلقائياً)';
+    }
+
     function renderProviderQuotaMonitor(quota) {
       if (!quota || typeof quota !== 'object') return;
 
@@ -3687,7 +3708,7 @@
         if (ai.quota_exceeded) {
           aiMeta.innerHTML = `<span class="text-rose-300 font-semibold">تم تجاوز حصة 10,000 وحدة المجانية اليوم — يُعاد شحنها عند 00:00 UTC.</span>`;
         } else if (ai.last_error) {
-          aiMeta.textContent = `آخر تنبيه (${fmtInt(ai.requests || 0)} عملية AI): ${ai.last_error}`;
+          aiMeta.textContent = `آخر تنبيه (${fmtInt(ai.requests || 0)} عملية AI): ${formatProviderErrorArabic(ai.last_error)}`;
         } else {
           aiMeta.textContent = `المتبقي يكفي ~${fmtInt(remAudioMins)} دقيقة تفريغ احتياطي · عمليات اليوم: ${fmtInt(ai.requests || 0)}`;
         }
@@ -3719,9 +3740,9 @@
           gMeta.innerHTML = `<span class="text-rose-300 font-semibold">Groq وصل للحد مؤقتاً (HTTP 429) — التايم لاين يتحول تلقائياً لـ Cloudflare AI حتى التصفير (${g.reset_requests || (g.retry_after_remaining_sec + 'ث')}).</span>`;
         } else {
           const reqPart = g.limit_requests
-            ? `طلبات متبقية (Chat/API): ${fmtInt(g.remaining_requests)}/${fmtInt(g.limit_requests)}${g.reset_requests ? ' (تصفير ' + g.reset_requests + ')' : ''}`
-            : `طلبات Whisper اليوم: ${fmtInt(g.whisper_requests || 0)}`;
-          const errPart = g.last_error ? ` · تنبيه: ${g.last_error}` : '';
+            ? `طلبات متبقية: ${fmtInt(g.remaining_requests)}/${fmtInt(g.limit_requests)}${g.reset_requests ? ' (تصفير ' + g.reset_requests + ')' : ''}`
+            : `طلبات التفريغ اليوم: ${fmtInt(g.whisper_requests || 0)}`;
+          const errPart = g.last_error ? ` · آخر تنبيه: ${formatProviderErrorArabic(g.last_error)}` : '';
           gMeta.textContent = `${reqPart} · تفريغ صوتي: ${fmtInt(g.whisper_requests || 0)}${errPart}`;
         }
       }
