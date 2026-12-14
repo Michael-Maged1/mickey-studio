@@ -47,6 +47,25 @@
       "order": 2
     },
     {
+      "id": "effects",
+      "arabicName": "انتقالات وقوالب",
+      "shortBenefit": "انتقالات احترافية وقوالب زجاجية متحركة (Liquid Glass) وواتساب وإشعارات جاهزة بضغطة زر",
+      "icon": "wand-sparkles",
+      "group": "المونتاج",
+      "requires": [
+        "premiere-host"
+      ],
+      "legacy_id": null,
+      "badge": "جديد",
+      "badgeSince": "2026-12-13",
+      "target": {
+        "ext": "page-effects",
+        "site": null
+      },
+      "availableIn": "ext",
+      "order": 2.5
+    },
+    {
       "id": "text-montage",
       "arabicName": "المونتاج بالنص",
       "shortBenefit": "حذف الكلمات والمشاهد غير المرغوبة من خلال قراءة النص",
@@ -63,6 +82,25 @@
       },
       "availableIn": "ext",
       "order": 3
+    },
+    {
+      "id": "reorder",
+      "arabicName": "إعادة الترتيب",
+      "shortBenefit": "تقطيع جمل التايم لاين إلى كروت وسحبها لتبديل ترتيب الفيديو فوراً",
+      "icon": "list-todo",
+      "group": "المونتاج",
+      "requires": [
+        "transcript"
+      ],
+      "legacy_id": null,
+      "badge": "جديد",
+      "badgeSince": "2026-12-02",
+      "target": {
+        "ext": "page-reorder",
+        "site": null
+      },
+      "availableIn": "ext",
+      "order": 3.5
     },
     {
       "id": "multicam",
@@ -183,6 +221,25 @@
       },
       "availableIn": "both",
       "order": 10
+    },
+    {
+      "id": "sfx",
+      "arabicName": "مؤثرات صوتية",
+      "shortBenefit": "مكتبة مؤثرات صوتية جاهزة مع معاينة فورية بالويف وإدراج بنقرة على التايملاين",
+      "icon": "volume-2",
+      "group": "الصوت",
+      "requires": [
+        "premiere-host"
+      ],
+      "legacy_id": null,
+      "badge": "جديد",
+      "badgeSince": "2026-12-13",
+      "target": {
+        "ext": "page-sfx",
+        "site": null
+      },
+      "availableIn": "ext",
+      "order": 10.5
     },
     {
       "id": "voice-studio",
