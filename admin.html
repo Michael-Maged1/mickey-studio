@@ -49,8 +49,8 @@
 
 <body class="bg-[#09090B] text-zinc-100 min-h-screen font-sans selection:bg-cyan-500 selection:text-black flex flex-col">
 
-  <!-- Background Cyber Glow -->
-  <div class="fixed inset-0 pointer-events-none opacity-25 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-cyan-600 via-transparent to-transparent"></div>
+  <!-- Subtle neutral top sheen -->
+  <div class="fixed inset-0 pointer-events-none opacity-40 bg-[radial-gradient(ellipse_at_top,_rgba(255,255,255,0.03),_transparent_55%)]"></div>
 
   <!-- Top Navigation Header -->
   <header class="w-full border-b border-white/10 bg-[#0E0E12]/90 backdrop-blur sticky top-0 z-50 px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
@@ -59,7 +59,7 @@
       <div>
         <div class="flex items-center gap-2">
           <h1 class="text-sm font-bold tracking-tight text-white leading-none">MICKEY STUDIO ADMIN</h1>
-          <span class="px-2 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 text-[10px] font-mono font-semibold">
+          <span class="px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-zinc-300 text-[10px] font-mono font-semibold">
             لوحة الإدارة المركزية v4.5
           </span>
         </div>
@@ -73,8 +73,8 @@
         <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
         <span id="health-pill-text">جاري فحص حالة الخادم…</span>
       </div>
-      <button type="button" onclick="handleHealthCheck()" id="btn-health-check" class="flex items-center gap-1.5 px-3 py-1 rounded-xl border border-cyan-500/30 bg-cyan-950/30 hover:bg-cyan-900/40 text-cyan-300 text-xs font-semibold transition cursor-pointer shadow-sm">
-        <i class="fa-solid fa-heart-pulse text-xs text-cyan-400"></i>
+      <button type="button" onclick="handleHealthCheck()" id="btn-health-check" class="flex items-center gap-1.5 px-3 py-1 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-zinc-200 text-xs font-semibold transition cursor-pointer">
+        <i class="fa-solid fa-heart-pulse text-xs text-teal-400"></i>
         <span>فحص الاتصال</span>
       </button>
     </div>
@@ -213,33 +213,33 @@
 
       <!-- Navigation Tabs Bar -->
       <nav class="flex flex-wrap items-center gap-2 border-b border-white/10 pb-4">
-        <button onclick="switchTab('users')" id="tab-btn-users" class="px-4 py-2.5 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 font-bold text-xs transition flex items-center gap-2 cursor-pointer shadow-sm">
-          <i class="fa-solid fa-users"></i>
+        <button onclick="switchTab('users')" id="tab-btn-users" class="px-4 py-2.5 rounded-xl bg-white/10 border border-white/20 text-white font-bold text-xs transition flex items-center gap-2 cursor-pointer">
+          <i class="fa-solid fa-users text-zinc-300"></i>
           <span>المستخدمين وصلاحيات الحسابات</span>
         </button>
 
-        <button onclick="switchTab('plans')" id="tab-btn-plans" class="px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-zinc-400 hover:text-white font-medium text-xs transition flex items-center gap-2 cursor-pointer">
-          <i class="fa-solid fa-layer-group"></i>
+        <button onclick="switchTab('plans')" id="tab-btn-plans" class="px-4 py-2.5 rounded-xl bg-white/[0.03] border border-white/10 text-zinc-400 hover:text-white font-medium text-xs transition flex items-center gap-2 cursor-pointer">
+          <i class="fa-solid fa-layer-group text-zinc-400"></i>
           <span>الباقات والحدود (Plans & Quota)</span>
         </button>
 
-        <button onclick="switchTab('tools')" id="tab-btn-tools" class="px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-zinc-400 hover:text-white font-medium text-xs transition flex items-center gap-2 cursor-pointer">
-          <i class="fa-solid fa-lock-open"></i>
+        <button onclick="switchTab('tools')" id="tab-btn-tools" class="px-4 py-2.5 rounded-xl bg-white/[0.03] border border-white/10 text-zinc-400 hover:text-white font-medium text-xs transition flex items-center gap-2 cursor-pointer">
+          <i class="fa-solid fa-lock-open text-zinc-400"></i>
           <span>الأدوات والخطط</span>
         </button>
 
-        <button onclick="switchTab('gemini')" id="tab-btn-gemini" class="px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-zinc-400 hover:text-white font-medium text-xs transition flex items-center gap-2 cursor-pointer">
-          <i class="fa-solid fa-arrows-rotate text-emerald-400"></i>
+        <button onclick="switchTab('gemini')" id="tab-btn-gemini" class="px-4 py-2.5 rounded-xl bg-white/[0.03] border border-white/10 text-zinc-400 hover:text-white font-medium text-xs transition flex items-center gap-2 cursor-pointer">
+          <i class="fa-solid fa-arrows-rotate text-zinc-400"></i>
           <span>مفاتيح الذكاء الاصطناعي (Gemini Pool)</span>
         </button>
 
-        <button onclick="switchTab('stats')" id="tab-btn-stats" class="px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-zinc-400 hover:text-white font-medium text-xs transition flex items-center gap-2 cursor-pointer">
-          <i class="fa-solid fa-chart-pie text-purple-400"></i>
+        <button onclick="switchTab('stats')" id="tab-btn-stats" class="px-4 py-2.5 rounded-xl bg-white/[0.03] border border-white/10 text-zinc-400 hover:text-white font-medium text-xs transition flex items-center gap-2 cursor-pointer">
+          <i class="fa-solid fa-chart-pie text-zinc-400"></i>
           <span>الإحصائيات والصحة وسجل الرقابة</span>
         </button>
 
-        <button onclick="switchTab('partners')" id="tab-btn-partners" class="hidden px-4 py-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 hover:text-amber-200 font-bold text-xs transition flex items-center gap-2 cursor-pointer">
-          <i class="fa-solid fa-user-shield text-amber-400"></i>
+        <button onclick="switchTab('partners')" id="tab-btn-partners" class="hidden px-4 py-2.5 rounded-xl bg-white/[0.03] border border-white/10 text-zinc-300 hover:text-white font-semibold text-xs transition flex items-center gap-2 cursor-pointer">
+          <i class="fa-solid fa-user-shield text-zinc-400"></i>
           <span>الشركاء والمشرفين (للمالك فقط)</span>
         </button>
       </nav>
@@ -250,48 +250,48 @@
       <section id="tab-content-users" class="space-y-6">
         <!-- Metrics Row -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-          <div class="bg-[#121216] border border-white/5 rounded-2xl p-5 space-y-2">
+          <div class="bg-[#121216] border border-white/[0.07] rounded-2xl p-5 space-y-2">
             <div class="flex items-center justify-between text-zinc-400">
               <span class="text-xs">إجمالي المستخدمين</span>
-              <span class="w-7 h-7 rounded-lg bg-cyan-500/10 text-cyan-400 flex items-center justify-center text-xs"><i class="fa-solid fa-users"></i></span>
+              <span class="w-7 h-7 rounded-lg bg-white/5 text-zinc-300 flex items-center justify-center text-xs"><i class="fa-solid fa-users"></i></span>
             </div>
             <div class="text-2xl font-bold font-mono text-white" id="stat-total-users">0</div>
             <p class="text-[10px] text-zinc-500">حسابات مسجلة ومزامنة مع الإضافة</p>
           </div>
 
-          <div class="bg-[#121216] border border-white/5 rounded-2xl p-5 space-y-2">
+          <div class="bg-[#121216] border border-white/[0.07] rounded-2xl p-5 space-y-2">
             <div class="flex items-center justify-between text-zinc-400">
               <span class="text-xs">الحسابات النشطة</span>
-              <span class="w-7 h-7 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center text-xs"><i class="fa-solid fa-user-check"></i></span>
+              <span class="w-7 h-7 rounded-lg bg-white/5 text-teal-400 flex items-center justify-center text-xs"><i class="fa-solid fa-user-check"></i></span>
             </div>
-            <div class="text-2xl font-bold font-mono text-emerald-400" id="stat-active-users">0</div>
+            <div class="text-2xl font-bold font-mono text-white" id="stat-active-users">0</div>
             <p class="text-[10px] text-zinc-500">مسموح لها بالتوليد واستخدام الأدوات</p>
           </div>
 
-          <div class="bg-[#121216] border border-indigo-500/20 rounded-2xl p-5 space-y-2">
+          <div class="bg-[#121216] border border-white/[0.07] rounded-2xl p-5 space-y-2">
             <div class="flex items-center justify-between text-zinc-400">
               <span class="text-xs">مشتركي Pro النشطين</span>
-              <span class="w-7 h-7 rounded-lg bg-indigo-500/15 text-indigo-300 flex items-center justify-center text-xs"><i class="fa-solid fa-crown"></i></span>
+              <span class="w-7 h-7 rounded-lg bg-white/5 text-zinc-200 flex items-center justify-center text-xs"><i class="fa-solid fa-crown"></i></span>
             </div>
-            <div class="text-2xl font-bold font-mono text-indigo-300" id="stat-pro-users">0</div>
-            <p class="text-[10px] text-amber-400/90 font-semibold" id="stat-expiring-users">قارب على الانتهاء: 0</p>
+            <div class="text-2xl font-bold font-mono text-white" id="stat-pro-users">0</div>
+            <p class="text-[10px] text-zinc-400 font-medium" id="stat-expiring-users">قارب على الانتهاء: 0</p>
           </div>
 
-          <div class="bg-[#121216] border border-white/5 rounded-2xl p-5 space-y-2">
+          <div class="bg-[#121216] border border-white/[0.07] rounded-2xl p-5 space-y-2">
             <div class="flex items-center justify-between text-zinc-400">
               <span class="text-xs">الحسابات الموقوفة (Banned)</span>
-              <span class="w-7 h-7 rounded-lg bg-red-500/10 text-red-400 flex items-center justify-center text-xs"><i class="fa-solid fa-user-slash"></i></span>
+              <span class="w-7 h-7 rounded-lg bg-white/5 text-rose-400 flex items-center justify-center text-xs"><i class="fa-solid fa-user-slash"></i></span>
             </div>
-            <div class="text-2xl font-bold font-mono text-red-400" id="stat-banned-users">0</div>
+            <div class="text-2xl font-bold font-mono text-white" id="stat-banned-users">0</div>
             <p class="text-[10px] text-zinc-500">مرفوضة فورياً من الخادم في الموقع والإضافة</p>
           </div>
 
-          <div class="bg-[#121216] border border-white/5 rounded-2xl p-5 space-y-2">
+          <div class="bg-[#121216] border border-white/[0.07] rounded-2xl p-5 space-y-2">
             <div class="flex items-center justify-between text-zinc-400">
               <span class="text-xs">استهلاك اليوم الإجمالي</span>
-              <span class="w-7 h-7 rounded-lg bg-purple-500/10 text-purple-400 flex items-center justify-center text-xs"><i class="fa-solid fa-bolt"></i></span>
+              <span class="w-7 h-7 rounded-lg bg-white/5 text-teal-400 flex items-center justify-center text-xs"><i class="fa-solid fa-bolt"></i></span>
             </div>
-            <div class="text-2xl font-bold font-mono text-purple-300" id="stat-today-usage">0</div>
+            <div class="text-2xl font-bold font-mono text-white" id="stat-today-usage">0</div>
             <p class="text-[10px] text-zinc-500">عمليات توليد عبر كافة الأدوات اليوم</p>
           </div>
         </div>
@@ -322,13 +322,18 @@
                 <option value="banned">الموقوفة (Banned) فقط</option>
               </select>
 
-              <select id="user-plan-filter" onchange="filterUsers()" class="bg-[#18181C] border border-white/10 rounded-xl px-3 py-2 text-xs text-zinc-300 focus:outline-none focus:border-cyan-400 transition cursor-pointer">
+              <select id="user-plan-filter" onchange="filterUsers()" class="bg-[#18181C] border border-white/10 rounded-xl px-3 py-2 text-xs text-zinc-300 focus:outline-none focus:border-teal-400/60 transition cursor-pointer">
                 <option value="all">كافة الباقات</option>
                 <option value="free">المجانية (Free)</option>
                 <option value="pro">الاحترافية (Pro - الكل)</option>
-                <option value="pro_active">💎 Pro نشط</option>
-                <option value="expiring_soon">⏳ قارب على الانتهاء (≤ 7 أيام)</option>
-                <option value="expired">⚠️ منتهي الاشتراك</option>
+                <option value="pro_active">Pro نشط</option>
+                <option value="expiring_soon">قارب على الانتهاء (≤ 7 أيام)</option>
+                <option value="expired">منتهي الاشتراك</option>
+              </select>
+
+              <select id="user-date-sort" onchange="setUserDateSort(this.value)" title="ترتيب المستخدمين حسب تاريخ التسجيل" class="bg-[#18181C] border border-white/10 rounded-xl px-3 py-2 text-xs text-zinc-200 focus:outline-none focus:border-teal-400/60 transition cursor-pointer">
+                <option value="desc" selected>الأحدث تسجيلاً ↓</option>
+                <option value="asc">الأقدم تسجيلاً ↑</option>
               </select>
 
               <button type="button" onclick="handleExportUsersCsv()" title="تصدير قائمة المستخدمين والاشتراكات إلى Excel CSV" class="px-3 py-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer">
@@ -353,7 +358,12 @@
                   <th class="py-3 px-4">الحالة</th>
                   <th class="py-3 px-4">استهلاك اليوم</th>
                   <th class="py-3 px-4">أجهزة الإضافة</th>
-                  <th class="py-3 px-4">تاريخ التسجيل</th>
+                  <th class="py-3 px-4">
+                    <button type="button" onclick="toggleUserDateSort()" class="inline-flex items-center gap-1.5 text-zinc-300 hover:text-white transition cursor-pointer select-none" title="اضغط للتبديل بين الأحدث أولاً والأقدم أولاً">
+                      <span>تاريخ التسجيل</span>
+                      <span id="user-date-sort-indicator" class="px-1.5 py-0.5 rounded bg-white/10 text-[10px] text-teal-300 font-mono">↓ الأحدث</span>
+                    </button>
+                  </th>
                   <th class="py-3 px-4 text-center">الإجراءات</th>
                 </tr>
               </thead>
@@ -829,7 +839,7 @@
                 <i class="fa-solid fa-rotate-right text-[10px]"></i>
                 <span>تحديث</span>
               </button>
-              <button type="button" id="btn-live-quota-probe" onclick="runLiveQuotaProbe()" class="px-3.5 py-1.5 rounded-xl border border-cyan-500/35 bg-cyan-500/15 hover:bg-cyan-500/25 text-xs text-cyan-300 font-semibold transition flex items-center gap-1.5 cursor-pointer">
+              <button type="button" id="btn-live-quota-probe" onclick="runLiveQuotaProbe()" class="px-3.5 py-1.5 rounded-xl border border-teal-400/30 bg-teal-500/10 hover:bg-teal-500/20 text-xs text-teal-300 font-semibold transition flex items-center gap-1.5 cursor-pointer">
                 <i class="fa-solid fa-bolt text-[11px]"></i>
                 <span>فحص حي لـ Cloudflare و Groq</span>
               </button>
@@ -841,7 +851,7 @@
             <div class="p-4 rounded-2xl bg-zinc-950/70 border border-white/10 space-y-3">
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
-                  <span class="w-8 h-8 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center text-sm"><i class="fa-solid fa-cloud"></i></span>
+                  <span class="w-8 h-8 rounded-xl bg-white/5 text-zinc-200 flex items-center justify-center text-sm"><i class="fa-solid fa-cloud"></i></span>
                   <div>
                     <div class="text-xs font-bold text-white">Cloudflare Worker</div>
                     <div class="text-[10px] text-zinc-400">حد الباقة المجانية: 100,000 طلب/يوم</div>
@@ -854,7 +864,7 @@
                 <span class="text-emerald-400">المتبقي: <strong id="quota-cf-worker-remaining">100,000</strong></span>
               </div>
               <div class="h-2 w-full rounded-full bg-white/5 overflow-hidden">
-                <div id="quota-cf-worker-bar" class="h-full rounded-full bg-gradient-to-l from-cyan-400 to-amber-400 transition-all duration-300" style="width: 0%"></div>
+                <div id="quota-cf-worker-bar" class="h-full rounded-full bg-teal-400/80 transition-all duration-300" style="width: 0%"></div>
               </div>
               <div id="quota-cf-worker-meta" class="text-[10px] text-zinc-500">محسوب تلقائياً من طلبات الخادم اليوم.</div>
             </div>
@@ -863,7 +873,7 @@
             <div class="p-4 rounded-2xl bg-zinc-950/70 border border-white/10 space-y-3">
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
-                  <span class="w-8 h-8 rounded-xl bg-cyan-500/15 text-cyan-400 flex items-center justify-center text-sm"><i class="fa-solid fa-microchip"></i></span>
+                  <span class="w-8 h-8 rounded-xl bg-white/5 text-zinc-200 flex items-center justify-center text-sm"><i class="fa-solid fa-microchip"></i></span>
                   <div>
                     <div class="text-xs font-bold text-white">Cloudflare Workers AI</div>
                     <div class="text-[10px] text-zinc-400">الحد اليومي: 10,000 وحدة ذكاء اصطناعي (~214 د صوت)</div>
@@ -876,7 +886,7 @@
                 <span class="text-cyan-300">متبقي: <strong id="quota-cf-ai-remaining">10,000</strong> <span class="font-sans text-[11px]">وحدة</span></span>
               </div>
               <div class="h-2 w-full rounded-full bg-white/5 overflow-hidden">
-                <div id="quota-cf-ai-bar" class="h-full rounded-full bg-gradient-to-l from-emerald-400 to-cyan-400 transition-all duration-300" style="width: 0%"></div>
+                <div id="quota-cf-ai-bar" class="h-full rounded-full bg-teal-400/80 transition-all duration-300" style="width: 0%"></div>
               </div>
               <div id="quota-cf-ai-meta" class="text-[10px] text-zinc-400 leading-relaxed">اضغط «فحص حي» لاختبار رصيد Cloudflare AI الآن.</div>
             </div>
@@ -885,7 +895,7 @@
             <div class="p-4 rounded-2xl bg-zinc-950/70 border border-white/10 space-y-3">
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
-                  <span class="w-8 h-8 rounded-xl bg-purple-500/15 text-purple-400 flex items-center justify-center text-sm"><i class="fa-solid fa-waveform-lines"></i></span>
+                  <span class="w-8 h-8 rounded-xl bg-white/5 text-zinc-200 flex items-center justify-center text-sm"><i class="fa-solid fa-waveform-lines"></i></span>
                   <div>
                     <div class="text-xs font-bold text-white">Groq API (Whisper)</div>
                     <div class="text-[10px] text-zinc-400">حد التفريغ المجاني: 8 ساعات/يوم · 2,000 طلب</div>
@@ -898,7 +908,7 @@
                 <span class="text-purple-300">متبقي: <strong id="quota-groq-audio-remaining">480 د</strong></span>
               </div>
               <div class="h-2 w-full rounded-full bg-white/5 overflow-hidden">
-                <div id="quota-groq-bar" class="h-full rounded-full bg-gradient-to-l from-fuchsia-400 to-purple-500 transition-all duration-300" style="width: 0%"></div>
+                <div id="quota-groq-bar" class="h-full rounded-full bg-teal-400/80 transition-all duration-300" style="width: 0%"></div>
               </div>
               <div id="quota-groq-meta" class="text-[10px] text-zinc-400 leading-relaxed">يُحدَّث مباشرة من هيدرز استجابة api.groq.com.</div>
             </div>
@@ -906,51 +916,75 @@
         </div>
 
         <!-- Tool Usage Breakdown Cards -->
-        <div class="space-y-3">
-          <h2 class="text-xs font-bold text-zinc-300 flex items-center gap-2">
-            <i class="fa-solid fa-chart-column text-cyan-400"></i>
-            <span>استهلاك الأدوات اليوم بالذكاء الاصطناعي:</span>
-          </h2>
+        <div class="p-5 sm:p-6 rounded-3xl border border-white/[0.08] bg-[#121216] space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-white/5">
+            <div>
+              <h2 class="text-sm font-bold text-white flex items-center gap-2">
+                <i class="fa-solid fa-chart-column text-teal-400"></i>
+                <span id="tool-usage-heading">استهلاك الأدوات — آخر 7 أيام</span>
+              </h2>
+              <p class="text-[11px] text-zinc-400 mt-0.5">يُحدَّث تلقائياً حسب الفترة المختارة (مع عرض رقم اليوم أسفل كل أداة). الأدوات المحلية داخل بريمير (الانتقالات والقوالب، المؤثرات الصوتية، قص السكتات) تعمل أوفلاين على جهاز المستخدم.</p>
+            </div>
+            <span id="tool-usage-period-badge" class="self-start sm:self-auto px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-[11px] text-zinc-300 font-mono">آخر 7 أيام</span>
+          </div>
+
           <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-            <div class="p-4 rounded-2xl bg-[#121216] border border-white/5 space-y-1">
+            <div class="p-4 rounded-2xl bg-[#16161b] border border-white/[0.06] space-y-1">
               <span class="text-[11px] text-zinc-400">الصور (Images)</span>
-              <div class="text-xl font-bold font-mono text-cyan-400" id="stat-tool-images">0</div>
+              <div class="text-xl font-bold font-mono text-white" id="stat-tool-images">0</div>
+              <div class="text-[10px] text-zinc-500 font-mono" id="stat-tool-images-today">اليوم: 0</div>
             </div>
-            <div class="p-4 rounded-2xl bg-[#121216] border border-white/5 space-y-1">
+            <div class="p-4 rounded-2xl bg-[#16161b] border border-white/[0.06] space-y-1">
               <span class="text-[11px] text-zinc-400">الصوت (TTS)</span>
-              <div class="text-xl font-bold font-mono text-emerald-400" id="stat-tool-voice">0</div>
+              <div class="text-xl font-bold font-mono text-white" id="stat-tool-voice">0</div>
+              <div class="text-[10px] text-zinc-500 font-mono" id="stat-tool-voice-today">اليوم: 0</div>
             </div>
-            <div class="p-4 rounded-2xl bg-[#121216] border border-white/5 space-y-1">
+            <div class="p-4 rounded-2xl bg-[#16161b] border border-white/[0.06] space-y-1">
               <span class="text-[11px] text-zinc-400">التفريغ (Whisper)</span>
-              <div class="text-xl font-bold font-mono text-purple-400" id="stat-tool-transcription">0</div>
+              <div class="text-xl font-bold font-mono text-white" id="stat-tool-transcription">0</div>
+              <div class="text-[10px] text-zinc-500 font-mono" id="stat-tool-transcription-today">اليوم: 0</div>
             </div>
-            <div class="p-4 rounded-2xl bg-[#121216] border border-white/5 space-y-1">
+            <div class="p-4 rounded-2xl bg-[#16161b] border border-white/[0.06] space-y-1">
               <span class="text-[11px] text-zinc-400">الموشن (Motion)</span>
-              <div class="text-xl font-bold font-mono text-amber-400" id="stat-tool-motion">0</div>
+              <div class="text-xl font-bold font-mono text-white" id="stat-tool-motion">0</div>
+              <div class="text-[10px] text-zinc-500 font-mono" id="stat-tool-motion-today">اليوم: 0</div>
             </div>
-            <div class="p-4 rounded-2xl bg-[#121216] border border-white/5 space-y-1">
+            <div class="p-4 rounded-2xl bg-[#16161b] border border-white/[0.06] space-y-1">
               <span class="text-[11px] text-zinc-400">الفيديو (Video)</span>
-              <div class="text-xl font-bold font-mono text-pink-400" id="stat-tool-video">0</div>
+              <div class="text-xl font-bold font-mono text-white" id="stat-tool-video">0</div>
+              <div class="text-[10px] text-zinc-500 font-mono" id="stat-tool-video-today">اليوم: 0</div>
             </div>
-            <div class="p-4 rounded-2xl bg-[#121216] border border-cyan-500/20 space-y-1">
-              <span class="text-[11px] text-zinc-400">الإجمالي اليومي</span>
-              <div class="text-xl font-bold font-mono text-white" id="stat-tool-total">0</div>
+            <div class="p-4 rounded-2xl bg-[#18181f] border border-teal-400/25 space-y-1">
+              <span class="text-[11px] text-zinc-300">الإجمالي</span>
+              <div class="text-xl font-bold font-mono text-teal-300" id="stat-tool-total">0</div>
+              <div class="text-[10px] text-zinc-400 font-mono" id="stat-tool-total-today">اليوم: 0</div>
+            </div>
+          </div>
+
+          <!-- Most-Used Tools Ranking -->
+          <div class="pt-3 border-t border-white/5 space-y-2.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold text-zinc-300">ترتيب أكثر الأدوات استخداماً في الفترة المختارة</span>
+              <span id="tool-usage-worker-other" class="text-[11px] text-zinc-500 font-mono">طلبات مزامنة واتصال اليوم: 0</span>
+            </div>
+            <div id="most-used-tools-bars" class="space-y-2 text-xs">
+              <div class="text-zinc-500 text-[11px]">جاري تحميل توزيع استخدام الأدوات…</div>
             </div>
           </div>
         </div>
 
         <!-- Top 10 Heavy Consumers (Today / 7d / 30d) -->
-        <div class="p-5 sm:p-6 rounded-3xl border border-amber-500/20 bg-[#121216] space-y-4 shadow-xl">
+        <div class="p-5 sm:p-6 rounded-3xl border border-white/[0.08] bg-[#121216] space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/5">
             <div>
               <h3 class="text-sm font-bold text-white flex items-center gap-2">
-                <i class="fa-solid fa-ranking-star text-amber-400"></i>
+                <i class="fa-solid fa-ranking-star text-teal-400"></i>
                 <span id="top-consumers-heading">أكثر 10 مستخدمين استهلاكاً — آخر 7 أيام (Top 10 Consumers)</span>
               </h3>
               <p class="text-[11px] text-zinc-400 mt-0.5">مرتّبون من الأعلى استهلاكاً إلى الأقل مع تفصيل كل أداة وأزرار فورية لتحديد حدود يومية أو الحظر</p>
             </div>
             <div class="flex items-center gap-2 shrink-0 flex-wrap">
-              <select id="top-consumers-range" onchange="loadStats()" class="px-3 py-1.5 rounded-xl border border-amber-500/30 bg-[#1a1a22] text-xs font-semibold text-amber-200 focus:outline-none focus:border-amber-400 cursor-pointer">
+              <select id="top-consumers-range" onchange="loadStats()" class="px-3 py-1.5 rounded-xl border border-white/15 bg-[#18181d] text-xs font-semibold text-zinc-200 focus:outline-none focus:border-teal-400/60 cursor-pointer">
                 <option value="1">اليوم فقط</option>
                 <option value="7" selected>آخر 7 أيام</option>
                 <option value="30">آخر 30 يوماً</option>
@@ -1892,9 +1926,7 @@
         if (content && btn) {
           if (t === tabId) {
             content.classList.remove('hidden');
-            btn.className = t === 'partners'
-              ? 'px-4 py-2.5 rounded-xl bg-amber-500/20 border border-amber-400/50 text-amber-200 font-bold text-xs transition flex items-center gap-2 cursor-pointer shadow-sm'
-              : 'px-4 py-2.5 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 font-bold text-xs transition flex items-center gap-2 cursor-pointer shadow-sm';
+            btn.className = 'px-4 py-2.5 rounded-xl bg-white/10 border border-white/20 text-white font-bold text-xs transition flex items-center gap-2 cursor-pointer';
           } else {
             content.classList.add('hidden');
             if (t === 'partners' && currentAdminRole !== 'super_admin') {
@@ -2096,10 +2128,12 @@
       { key: 'chapters', name_ar: 'توليد فصول وتوقيتات يوتيوب', category: 'ai' },
       { key: 'multicam', name_ar: 'مالتي كام البودكاست (Auto MultiCam)', category: 'local' },
       { key: 'audio_clean', name_ar: 'تنقية الصوت الاحترافية (Audio Clean)', category: 'local' },
+      { key: 'sfx', name_ar: 'مؤثرات صوتية (Sound Effects)', category: 'local' },
       { key: 'textcut_basic', name_ar: 'المونتاج بالنص (الأساسي)', category: 'local' },
       { key: 'story_reorder', name_ar: 'إعادة الترتيب بالسحب والإفلات (Story Reorder)', category: 'local' },
       { key: 'textcut_smart', name_ar: 'المونتاج بالنص بالذكاء الاصطناعي', category: 'ai' },
       { key: 'lumetri', name_ar: 'تلوين وتصحيح الألوان (Lumetri Color)', category: 'local' },
+      { key: 'lut_studio', name_ar: 'مكتبة الفلاتر والـ LUTs', category: 'local' },
       { key: 'safezone', name_ar: 'سيف زون منصات التواصل (Safe Zone)', category: 'local' },
       { key: 'organizer', name_ar: 'ترتيب وتنظيم ملفات المشروع', category: 'local' },
       { key: 'shortcuts', name_ar: 'اختصارات ومفضلات المؤثرات', category: 'local' },
@@ -2540,12 +2574,43 @@
       document.getElementById('stat-today-usage').textContent = todayTotal;
     }
 
+    let userDateSortDir = 'desc';
+
+    function getUserCreatedTimestamp(u) {
+      const raw = u?.createdAt;
+      if (!raw) return null;
+      if (typeof raw === 'number') return raw < 1e12 ? raw * 1000 : raw;
+      if (typeof raw === 'object') {
+        const secs = Number(raw.seconds ?? raw._seconds);
+        if (Number.isFinite(secs) && secs > 0) return secs * 1000;
+      }
+      const parsed = Date.parse(String(raw));
+      return Number.isFinite(parsed) ? parsed : null;
+    }
+
+    function updateUserDateSortUi() {
+      const sel = document.getElementById('user-date-sort');
+      if (sel && sel.value !== userDateSortDir) sel.value = userDateSortDir;
+      const ind = document.getElementById('user-date-sort-indicator');
+      if (ind) ind.textContent = userDateSortDir === 'desc' ? '↓ الأحدث' : '↑ الأقدم';
+    }
+
+    function setUserDateSort(dir) {
+      userDateSortDir = dir === 'asc' ? 'asc' : 'desc';
+      updateUserDateSortUi();
+      filterUsers();
+    }
+
+    function toggleUserDateSort() {
+      setUserDateSort(userDateSortDir === 'desc' ? 'asc' : 'desc');
+    }
+
     function getFilteredUsers() {
       const q = (document.getElementById('user-search-input')?.value || '').toLowerCase().trim();
       const statusF = document.getElementById('user-status-filter')?.value || 'all';
       const planF = document.getElementById('user-plan-filter')?.value || 'all';
 
-      return (allUsers || []).filter(u => {
+      const filtered = (allUsers || []).filter(u => {
         const matchQ = !q || (u.email || '').toLowerCase().includes(q) || (u.displayName || '').toLowerCase().includes(q) || (u.uid || '').toLowerCase().includes(q);
         const matchStatus = statusF === 'all' || (statusF === 'banned' ? (u.status === 'banned' || u.status === 'suspended') : u.status === statusF);
         let matchPlan = true;
@@ -2555,6 +2620,15 @@
         else if (planF === 'expiring_soon') matchPlan = isUserExpiringSoon(u);
         else if (planF === 'expired') matchPlan = isUserSubExpired(u);
         return matchQ && matchStatus && matchPlan;
+      });
+
+      return filtered.sort((a, b) => {
+        const ta = getUserCreatedTimestamp(a);
+        const tb = getUserCreatedTimestamp(b);
+        if (ta === null && tb === null) return 0;
+        if (ta === null) return 1;
+        if (tb === null) return -1;
+        return userDateSortDir === 'desc' ? (tb - ta) : (ta - tb);
       });
     }
 
@@ -3578,7 +3652,7 @@
       const wBar = document.getElementById('quota-cf-worker-bar');
       if (wBar) {
         wBar.style.width = `${wUsed > 0 ? Math.max(2, wPct) : 0}%`;
-        wBar.className = `h-full rounded-full transition-all duration-300 ${wPct >= 90 ? 'bg-rose-500' : wPct >= 70 ? 'bg-amber-400' : 'bg-gradient-to-l from-cyan-400 to-emerald-400'}`;
+        wBar.className = `h-full rounded-full transition-all duration-300 ${wPct >= 90 ? 'bg-rose-400' : wPct >= 70 ? 'bg-amber-400' : 'bg-teal-400/80'}`;
       }
       setBadgeState(
         document.getElementById('quota-cf-worker-badge'),
@@ -3598,7 +3672,7 @@
       const aiBar = document.getElementById('quota-cf-ai-bar');
       if (aiBar) {
         aiBar.style.width = `${aiUsed > 0 || ai.quota_exceeded ? Math.max(2, aiPct) : 0}%`;
-        aiBar.className = `h-full rounded-full transition-all duration-300 ${ai.quota_exceeded || aiPct >= 90 ? 'bg-rose-500' : aiPct >= 70 ? 'bg-amber-400' : 'bg-gradient-to-l from-emerald-400 to-cyan-400'}`;
+        aiBar.className = `h-full rounded-full transition-all duration-300 ${ai.quota_exceeded || aiPct >= 90 ? 'bg-rose-400' : aiPct >= 70 ? 'bg-amber-400' : 'bg-teal-400/80'}`;
       }
       const aiBadge = document.getElementById('quota-cf-ai-badge');
       if (!ai.bound) setBadgeState(aiBadge, 'غير مربوط', 'muted');
@@ -3629,7 +3703,7 @@
       const gBar = document.getElementById('quota-groq-bar');
       if (gBar) {
         gBar.style.width = `${gAudioUsed > 0 || g.rate_limited ? Math.max(2, Math.min(100, gAudioPct)) : 0}%`;
-        gBar.className = `h-full rounded-full transition-all duration-300 ${g.rate_limited || gAudioPct >= 90 ? 'bg-rose-500' : gAudioPct >= 75 ? 'bg-amber-400' : 'bg-gradient-to-l from-fuchsia-400 to-purple-500'}`;
+        gBar.className = `h-full rounded-full transition-all duration-300 ${g.rate_limited || gAudioPct >= 90 ? 'bg-rose-400' : gAudioPct >= 75 ? 'bg-amber-400' : 'bg-teal-400/80'}`;
       }
       const gBadge = document.getElementById('quota-groq-badge');
       if (!g.configured) setBadgeState(gBadge, 'مفتاح غير مضاف', 'muted');
@@ -3735,24 +3809,106 @@
       }).join('');
     }
 
+    function renderMostUsedToolsBars(totalsMap, periodLabel) {
+      const container = document.getElementById('most-used-tools-bars');
+      if (!container) return;
+      const items = [
+        { key: 'transcription', label: 'التفريغ الصوتي (Whisper / Groq)', count: Number(totalsMap.transcription || 0) },
+        { key: 'images', label: 'توليد ومعمل الصور (Images)', count: Number(totalsMap.images || 0) },
+        { key: 'voice', label: 'التعليق الصوتي والبودكاست (TTS)', count: Number(totalsMap.voice || 0) },
+        { key: 'motion_ai', label: 'صانع الموشن جرافيك (Motion)', count: Number(totalsMap.motion_ai || 0) },
+        { key: 'video', label: 'استوديو الفيديو (Video)', count: Number(totalsMap.video || 0) }
+      ].sort((a, b) => b.count - a.count);
+
+      const grandTotal = items.reduce((sum, it) => sum + it.count, 0);
+      if (grandTotal <= 0) {
+        container.innerHTML = `<div class="text-zinc-500 text-[11px]">لا توجد عمليات ذكاء اصطناعي سحابية مسجلة خلال ${periodLabel} — بمجرد استخدام أي أداة سحابية سيظهر ترتيبها هنا فوراً.</div>`;
+        return;
+      }
+
+      container.innerHTML = items.map(it => {
+        const pct = Math.round((it.count / grandTotal) * 100);
+        const barW = it.count > 0 ? Math.max(4, pct) : 0;
+        return `
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-[11px]">
+              <span class="text-zinc-200 font-medium">${escapeHtml(it.label)}</span>
+              <span class="font-mono text-zinc-300"><b>${fmtInt(it.count)}</b> <span class="text-zinc-500">(${pct}%)</span></span>
+            </div>
+            <div class="h-1.5 w-full rounded-full bg-white/5 overflow-hidden">
+              <div class="h-full rounded-full ${it.count > 0 ? 'bg-teal-400/80' : 'bg-white/10'} transition-all duration-300" style="width:${barW}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
     async function loadStats() {
       try {
         const rangeSel = document.getElementById('top-consumers-range');
         const days = Math.min(30, Math.max(1, Number(rangeSel?.value || 7)));
         const tbody = document.getElementById('top-consumers-table-body');
         if (tbody) {
-          tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-zinc-400"><i class="fa-solid fa-spinner fa-spin text-amber-400 ml-2"></i> جاري تحميل أكثر المستخدمين استهلاكاً…</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-zinc-400"><i class="fa-solid fa-spinner fa-spin text-teal-400 ml-2"></i> جاري تحميل أكثر المستخدمين استهلاكاً…</td></tr>`;
         }
         const data = await apiAdminRequest('admin_get_stats', { days });
-        const usage = data.usage?.by_tool || {};
-        document.getElementById('stat-tool-images').textContent = usage.images || 0;
-        document.getElementById('stat-tool-voice').textContent = usage.voice || 0;
-        document.getElementById('stat-tool-transcription').textContent = usage.transcription || 0;
-        document.getElementById('stat-tool-motion').textContent = usage.motion_ai || 0;
-        document.getElementById('stat-tool-video').textContent = usage.video || 0;
-        document.getElementById('stat-tool-total').textContent = data.usage?.total || 0;
+        const todayByTool = data.usage?.by_tool || {};
+        const topList = Array.isArray(data.top_consumers) ? data.top_consumers : [];
+        const effectiveDays = Number(data.top_consumers_days || days);
+        const periodLabel = effectiveDays === 1 ? 'اليوم' : (effectiveDays === 30 ? 'آخر 30 يوماً' : 'آخر 7 أيام');
+
+        // Aggregate selected period totals from top_consumers (and ensure >= today's counts)
+        const periodTotals = {
+          images: Number(todayByTool.images || 0),
+          voice: Number(todayByTool.voice || 0),
+          transcription: Number(todayByTool.transcription || 0),
+          motion_ai: Number(todayByTool.motion_ai || 0),
+          video: Number(todayByTool.video || 0)
+        };
+        if (effectiveDays > 1 && topList.length) {
+          const agg = { images: 0, voice: 0, transcription: 0, motion_ai: 0, video: 0 };
+          topList.forEach(item => {
+            const bt = item.by_tool || {};
+            agg.images += Number(bt.images || 0);
+            agg.voice += Number(bt.voice || 0);
+            agg.transcription += Number(bt.transcription || 0);
+            agg.motion_ai += Number(bt.motion_ai || 0);
+            agg.video += Number(bt.video || 0);
+          });
+          Object.keys(periodTotals).forEach(k => {
+            periodTotals[k] = Math.max(periodTotals[k], agg[k]);
+          });
+        }
+        const todayTotal = Number(data.usage?.total || 0);
+        const periodGrandTotal = effectiveDays === 1
+          ? todayTotal
+          : Math.max(todayTotal, periodTotals.images + periodTotals.voice + periodTotals.transcription + periodTotals.motion_ai + periodTotals.video);
+
+        const headingEl = document.getElementById('tool-usage-heading');
+        if (headingEl) headingEl.textContent = `استهلاك الأدوات بالذكاء الاصطناعي — ${periodLabel}`;
+        const badgeEl = document.getElementById('tool-usage-period-badge');
+        if (badgeEl) badgeEl.textContent = periodLabel;
+
+        const setToolCard = (id, periodVal, todayVal) => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = fmtInt(periodVal);
+          const sub = document.getElementById(`${id}-today`);
+          if (sub) sub.textContent = `اليوم: ${fmtInt(todayVal)}`;
+        };
+        setToolCard('stat-tool-images', periodTotals.images, Number(todayByTool.images || 0));
+        setToolCard('stat-tool-voice', periodTotals.voice, Number(todayByTool.voice || 0));
+        setToolCard('stat-tool-transcription', periodTotals.transcription, Number(todayByTool.transcription || 0));
+        setToolCard('stat-tool-motion', periodTotals.motion_ai, Number(todayByTool.motion_ai || 0));
+        setToolCard('stat-tool-video', periodTotals.video, Number(todayByTool.video || 0));
+        setToolCard('stat-tool-total', periodGrandTotal, todayTotal);
+
+        const otherReqs = Number(data.quota?.worker?.requests_today || todayByTool.other || 0);
+        const otherEl = document.getElementById('tool-usage-worker-other');
+        if (otherEl) otherEl.textContent = `إجمالي طلبات الخادم اليوم: ${fmtInt(otherReqs)}`;
+
+        renderMostUsedToolsBars(periodTotals, periodLabel);
         if (data.quota) renderProviderQuotaMonitor(data.quota);
-        renderTopConsumers(data.top_consumers || [], Number(data.top_consumers_days || days));
+        renderTopConsumers(topList, effectiveDays);
       } catch (err) {
         console.warn('[Admin] loadStats failed:', err);
       }
