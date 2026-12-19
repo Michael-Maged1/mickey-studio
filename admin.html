@@ -1972,9 +1972,8 @@
     // ==============================================================
     // PARTNERS MANAGEMENT (SUPER ADMIN ONLY - Firestore admin_partners)
     // ==============================================================
-    const DEFAULT_PARTNER_EMAILS = [
-      { email: 'jonmaring012@gmail.com', name: 'شريك إداري (مضاف من الإدارة السابقة)' }
-    ];
+    // Partners are loaded dynamically from Firestore `admin_partners` collection (no hardcoded emails)
+    const DEFAULT_PARTNER_EMAILS = [];
 
     function renderOwnerRowHtml() {
       return `

@@ -14,3 +14,12 @@ video-worker/__pycache__/
 *.log
 
 *.rar
+
+# Private backend & infrastructure configs (kept locally only, never tracked in public repo)
+worker/
+wrangler.toml
+api.php
+router.php
+firestore.rules
+node_modules/
+pnpm-lock.yaml
