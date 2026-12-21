@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   build-dmg:
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -63,7 +63,11 @@ jobs:
           chmod +x work/ffmpeg/ffmpeg-arm64 work/ffmpeg/ffmpeg-x64
           codesign --force --sign - work/ffmpeg/ffmpeg-arm64
           codesign --force --sign - work/ffmpeg/ffmpeg-x64
-          work/ffmpeg/ffmpeg-arm64 -version | head -n 2
+          if [ "$(uname -m)" = "arm64" ]; then
+            work/ffmpeg/ffmpeg-arm64 -version | head -n 2
+          else
+            work/ffmpeg/ffmpeg-x64 -version | head -n 2
+          fi
           ls -lh work/ffmpeg/
 
       - name: Assemble Install Mickey Studio.app and Uninstall Mickey Studio.app
