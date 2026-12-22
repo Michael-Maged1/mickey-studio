@@ -28,13 +28,15 @@ jobs:
           VERSION: ${{ inputs.version }}
         run: |
           set -euo pipefail
-          mkdir -p work/payload work/dmg_root
-          gh release download "v${VERSION}" \
-            --pattern "MickeyStudio-Setup-macOS-${VERSION}.command" \
-            --dir work \
-            --clobber
-          awk '/^__MICKEY_PAYLOAD_BELOW__$/{flag=1;next} flag' "work/MickeyStudio-Setup-macOS-${VERSION}.command" | base64 -D > work/payload.zip
-          unzip -qo work/payload.zip -d work/payload
+          mkdir -p work/payload/com.Mickey-Studio work/dmg_root
+          if gh release download "v${VERSION}" --pattern "MickeyStudio-Setup-macOS-${VERSION}.command" --dir work --clobber 2>/dev/null; then
+            awk '/^__MICKEY_PAYLOAD_BELOW__$/{flag=1;next} flag' "work/MickeyStudio-Setup-macOS-${VERSION}.command" | base64 -D > work/payload.zip
+            unzip -qo work/payload.zip -d work/payload
+          else
+            gh release download "v${VERSION}" --pattern "MickeyStudio-CEP-${VERSION}.zip" --dir work --clobber
+            unzip -qo "work/MickeyStudio-CEP-${VERSION}.zip" -d work/payload/com.Mickey-Studio
+            rm -f work/payload/com.Mickey-Studio/bin/*.exe work/payload/com.Mickey-Studio/bin/*.aex || true
+          fi
           test -f work/payload/com.Mickey-Studio/manifest.json
           echo "Payload extracted successfully."
 
