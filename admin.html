@@ -2765,9 +2765,12 @@
             </td>
 
             <td class="py-3 px-4">
-              <span class="inline-flex items-center gap-1 text-[11px] ${user.devicesCount > 0 ? 'text-emerald-400 font-bold' : 'text-zinc-500'} font-mono">
-                <i class="fa-solid fa-desktop text-[10px]"></i> ${user.devicesCount || 0} جهاز
-              </span>
+              <div class="flex flex-col gap-1 items-start">
+                <span class="inline-flex items-center gap-1 text-[11px] ${user.devicesCount > 0 ? 'text-emerald-400 font-bold' : 'text-zinc-500'} font-mono">
+                  <i class="fa-solid fa-desktop text-[10px]"></i> ${user.devicesCount || 0} جهاز
+                </span>
+                ${renderPluginVersionBadge(user.pluginVersion || user.lastPluginVersion || user.extensionVersion || user.deviceVersion || '')}
+              </div>
             </td>
 
             <td class="py-3 px-4 text-zinc-400 font-mono text-[11px]">
@@ -2916,6 +2919,43 @@
       if (tab === 'devices' && currentHubUser) loadHubUserDevices(currentHubUser.uid);
     }
 
+    let latestReleasedPluginVersion = '';
+    (async function fetchLatestPluginVersion() {
+      try {
+        const res = await fetch('https://api.github.com/repos/Michael-Maged1/mickey-studio/releases/latest', {
+          headers: { Accept: 'application/vnd.github+json' },
+          cache: 'no-store'
+        });
+        if (res.ok) {
+          const data = await res.json();
+          latestReleasedPluginVersion = String(data?.tag_name || '').replace(/^v/i, '').trim();
+          if (typeof renderUsersTable === 'function') renderUsersTable();
+        }
+      } catch (_) {}
+    })();
+
+    function comparePluginVersions(a, b) {
+      const pa = String(a || '').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+      const pb = String(b || '').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+      for (let i = 0; i < 3; i++) {
+        if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0) ? 1 : -1;
+      }
+      return 0;
+    }
+
+    function renderPluginVersionBadge(rawVer) {
+      const clean = String(rawVer || '').replace(/^v/i, '').trim();
+      if (!clean) return '';
+      const isOutdated = latestReleasedPluginVersion && comparePluginVersions(clean, latestReleasedPluginVersion) < 0;
+      const cls = isOutdated
+        ? 'bg-amber-500/10 border-amber-500/30 text-amber-300'
+        : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300';
+      const title = isOutdated
+        ? `إصدار قديم (الأحدث v${latestReleasedPluginVersion})`
+        : 'محدّث لآخر إصدار';
+      return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[9.5px] font-mono ${cls}" dir="ltr" title="${escapeHtml(title)}">v${escapeHtml(clean)}${isOutdated ? ' ⚠' : ''}</span>`;
+    }
+
     async function loadHubUserDevices(uid) {
       const listEl = document.getElementById('hub-devices-list');
       if (!listEl) return;
@@ -2927,18 +2967,23 @@
           listEl.innerHTML = '<div class="p-5 rounded-2xl bg-white/[0.02] border border-white/5 text-center text-zinc-500">لا توجد أجهزة مرتبطة بهذا الحساب حالياً.</div>';
           return;
         }
-        listEl.innerHTML = devices.map((d, i) => `
+        listEl.innerHTML = devices.map((d, i) => {
+          const dVer = d.pluginVersion || d.plugin_version || d.extensionVersion || d.version || d.appVersion || '';
+          return `
           <div class="p-3 rounded-2xl bg-white/[0.03] border border-white/10 flex items-center justify-between gap-3">
             <div class="flex items-center gap-2.5">
               <span class="w-8 h-8 rounded-xl bg-cyan-500/10 text-cyan-400 flex items-center justify-center"><i class="fa-solid fa-desktop"></i></span>
               <div>
-                <div class="font-bold text-white">${escapeHtml(d.name || `جهاز #${i + 1}`)}</div>
+                <div class="font-bold text-white flex items-center gap-2 flex-wrap">
+                  <span>${escapeHtml(d.name || `جهاز #${i + 1}`)}</span>
+                  ${dVer ? renderPluginVersionBadge(dVer) : '<span class="text-[9.5px] text-zinc-500 font-normal">إصدار غير مسجل</span>'}
+                </div>
                 <div class="text-[10px] text-zinc-400">${escapeHtml(d.platform || 'Premiere Pro')} · آخر نشاط: ${d.lastSeenAt ? new Date(d.lastSeenAt).toLocaleString('ar-EG') : 'غير معروف'}</div>
               </div>
             </div>
             <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${d.revoked ? 'bg-rose-500/10 border border-rose-500/30 text-rose-400' : 'bg-emerald-500/10 border border-emerald-500/30 text-emerald-400'}">${d.revoked ? 'ملغي' : 'نشط'}</span>
-          </div>
-        `).join('');
+          </div>`;
+        }).join('');
       } catch (err) {
         listEl.innerHTML = `<div class="p-4 rounded-2xl bg-rose-950/20 border border-rose-500/30 text-rose-300 text-center">${escapeHtml(err.message || 'تعذر تحميل الأجهزة.')}</div>`;
       }
