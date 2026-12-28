@@ -364,6 +364,7 @@
                       <span id="user-date-sort-indicator" class="px-1.5 py-0.5 rounded bg-white/10 text-[10px] text-teal-300 font-mono">↓ الأحدث</span>
                     </button>
                   </th>
+                  <th class="py-3 px-4 text-center">الإصدار</th>
                   <th class="py-3 px-4 text-center">الإجراءات</th>
                 </tr>
               </thead>
@@ -2765,16 +2766,17 @@
             </td>
 
             <td class="py-3 px-4">
-              <div class="flex flex-col gap-1 items-start">
-                <span class="inline-flex items-center gap-1 text-[11px] ${user.devicesCount > 0 ? 'text-emerald-400 font-bold' : 'text-zinc-500'} font-mono">
-                  <i class="fa-solid fa-desktop text-[10px]"></i> ${user.devicesCount || 0} جهاز
-                </span>
-                ${renderPluginVersionBadge(user.pluginVersion || user.lastPluginVersion || user.extensionVersion || user.deviceVersion || '')}
-              </div>
+              <span class="inline-flex items-center gap-1 text-[11px] ${user.devicesCount > 0 ? 'text-emerald-400 font-bold' : 'text-zinc-500'} font-mono">
+                <i class="fa-solid fa-desktop text-[10px]"></i> ${user.devicesCount || 0} جهاز
+              </span>
             </td>
 
             <td class="py-3 px-4 text-zinc-400 font-mono text-[11px]">
               ${dateStr}
+            </td>
+
+            <td class="py-3 px-4 text-center">
+              ${renderPluginVersionBadge(user.pluginVersion || user.lastPluginVersion || user.extensionVersion || user.deviceVersion || '') || '<span class="text-[10px] text-zinc-600 font-mono">—</span>'}
             </td>
 
             <td class="py-3 px-4 text-center">
